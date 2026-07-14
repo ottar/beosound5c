@@ -23,6 +23,7 @@ INPUT_PORT = 8767    # beo-input (hardware HID + LED + webhook)
 ROUTER_PORT = 8770   # beo-router
 SPOTIFY_PORT = 8771  # beo-source-spotify (also canvas endpoint)
 RADIO_PORT = 8779    # beo-source-radio
+HOMEASSISTANT_PORT = 8781  # beo-homeassistant (HA bridge)
 
 _BASE = "http://localhost"
 

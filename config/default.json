@@ -14,6 +14,7 @@
     "NEWS": "news",
     "RADIO": "radio",
     "SCENES": "scenes",
+    "LYS": { "id": "lights", "visible": "always" },
     "SECURITY": { "url": "softarc/security.html" },
     "WEATHER": { "url": "softarc/weather.html" },
     "SYSTEM": "system",
@@ -31,7 +32,8 @@
   "bluetooth": { "remote_mac": "" },
   "home_assistant": {
     "url": "http://homeassistant.local:8123",
-    "webhook_url": "http://homeassistant.local:8123/api/webhook/beosound5c"
+    "webhook_url": "http://homeassistant.local:8123/api/webhook/beosound5c",
+    "label": "bs5c"
   },
   "transport": { "mode": "webhook" },
   "volume": {

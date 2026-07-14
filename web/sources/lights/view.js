@@ -1,0 +1,741 @@
+/**
+ * LIGHTS View Controller (Home Assistant)
+ *
+ * Native arc view (same structural pattern as JOIN — see
+ * web/sources/join/view.js) listing HA `light.*` entities labelled
+ * "bs5c". Context: menu/lights.
+ *
+ *  - Nav wheel scrolls/selects a light.
+ *  - Volume wheel trims the SELECTED light's brightness (claims the
+ *    wheel away from master volume — see handleVolumeEvent).
+ *  - ‹ / › step the selected light's colour temperature ±250K.
+ *  - Short GO toggles the selected light on/off.
+ *
+ * Backend contract (beo-homeassistant, :8781 by default):
+ *  - GET  {haServiceUrl}/ha/entities?domain=light
+ *         -> { label, entities: [{entity_id, name, state, attributes}] }
+ *  - POST {haServiceUrl}/ha/service
+ *         { domain:'light', service:'turn_on'|'turn_off', entity_id, data? }
+ *  - Broadcast push (ws-dispatcher.js): "lights_update" -> updateMetadata
+ *    with { entities: [...changed lights...] }.
+ */
+
+// ── Pure math helpers ────────────────────────────────────────────
+// Exposed early as window.LightsMath so tests/unit/js/test_lights_math.js
+// can load just this slice (everything above the LightsView IIFE below)
+// without needing to stub the DOM/fetch/etc.
+
+const KELVIN_STEP = 250;
+const DEBOUNCE_MS = 150;
+const ECHO_SUPPRESS_MS = 1500;
+
+const CT_CAPABLE = 'color_temp';
+const BRIGHTNESS_CAPABLE_MODES = new Set([
+    'brightness', 'color_temp', 'hs', 'rgb', 'rgbw', 'rgbww', 'xy', 'white',
+]);
+
+function pctFromBrightness(brightness) {
+    if (brightness == null) return 0;
+    return Math.round(brightness / 255 * 100);
+}
+
+/** Same non-linear accumulation as the master volume wheel and JOIN's
+ * per-speaker volume (hardware-input.js / join/view.js handleVolumeEvent):
+ * finer steps at low values, coarser near the top. */
+function stepBrightness(pct, direction, speed) {
+    const dirSign = direction === 'clock' ? 1 : -1;
+    const s = speed || 10;
+    const scale = 1.5 - (pct / 100) * 0.9;
+    const next = pct + dirSign * (s / 14) * scale;
+    return Math.max(0, Math.min(100, next));
+}
+
+function stepKelvin(kelvin, direction, minK, maxK) {
+    const delta = direction === 'left' ? -KELVIN_STEP : KELVIN_STEP;
+    return Math.max(minK, Math.min(maxK, kelvin + delta));
+}
+
+function supportsBrightness(modes) {
+    if (!Array.isArray(modes)) return false;
+    return modes.some(m => BRIGHTNESS_CAPABLE_MODES.has(m));
+}
+
+function supportsCt(modes) {
+    if (!Array.isArray(modes)) return false;
+    return modes.includes(CT_CAPABLE);
+}
+
+window.LightsMath = {
+    pctFromBrightness,
+    stepBrightness,
+    stepKelvin,
+    supportsBrightness,
+    supportsCt,
+};
+
+// ── LIGHTS View Controller ───────────────────────────────────────
+window.LightsView = (() => {
+    const HA_URL = getServiceUrl('haServiceUrl', 8781);
+
+    const LAMP_SVG = '<svg viewBox="0 0 24 24" width="40" height="40">'
+        + '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-6 6c0 2.3 1.2 3.6 2.2 4.7.7.8 1.3 1.5 1.3 2.3h5'
+        + 'c0-.8.6-1.5 1.3-2.3C15.8 12.6 17 11.3 17 9a6 6 0 0 0-6-6z"/></svg>';
+
+    // ── State ──
+    let menuActive = false;
+    let mountGen = 0;   // increments per init(); suspended stale inits bail
+    let lights = [];    // canonical model snapshot — persists across destroy→init
+    let loading = false;
+
+    // Arc browser state (same pattern as JOIN/CD)
+    let arcItems = [];
+    let arcTargetIndex = 0;
+    let arcCurrentIndex = 0;
+    let arcAnimFrame = null;
+    let arcSnapTimer = null;
+    let lastScrollTime = 0;
+    let lastClickedItemId = null;
+
+    // Per-entity debounced service calls + echo suppression bookkeeping.
+    // These persist across mount cycles (a queued change must survive a
+    // quick nav-away/back, and lastKnownPct/lastSentAt are session-scoped).
+    const pendingByEntity = new Map();   // entityId -> { data?, off?, timer }
+    const inFlightEntities = new Set();  // entityId currently POSTing
+    const lastSentAt = new Map();        // entityId -> Date.now() of last successful send
+    const lastKnownPct = new Map();      // entityId -> last known "on" brightness pct
+
+    // Softarc constants (shared via ArcMath)
+    const _ac = ArcMath.getConstants();
+    const SCROLL_SPEED = _ac.scrollSpeed;
+    const SCROLL_STEP = _ac.scrollStep;
+    const SNAP_DELAY = _ac.snapDelay;
+
+    /** Reset transient state. ``lights`` deliberately persists across
+     * destroy→init cycles so the view renders instantly from the previous
+     * snapshot on nav-back (mirrors JOIN's ``devices``). */
+    function resetState() {
+        if (arcSnapTimer) clearTimeout(arcSnapTimer);
+        if (arcAnimFrame) cancelAnimationFrame(arcAnimFrame);
+        menuActive = false;
+        loading = false;
+        arcItems = [];
+        arcTargetIndex = 0;
+        arcCurrentIndex = 0;
+        arcAnimFrame = null;
+        arcSnapTimer = null;
+        lastScrollTime = 0;
+        lastClickedItemId = null;
+    }
+
+    // ── Model ──
+
+    function modelFromEntity(e) {
+        const attrs = e.attributes || {};
+        const modes = attrs.supported_color_modes || [];
+        const on = e.state === 'on';
+        const unavailable = e.state === 'unavailable';
+
+        let brightnessPct;
+        if (on && attrs.brightness != null) {
+            brightnessPct = LightsMath.pctFromBrightness(attrs.brightness);
+            lastKnownPct.set(e.entity_id, brightnessPct);
+        } else if (lastKnownPct.has(e.entity_id)) {
+            brightnessPct = lastKnownPct.get(e.entity_id);
+        } else {
+            brightnessPct = 60;
+        }
+
+        const minK = attrs.min_color_temp_kelvin ?? 2000;
+        const maxK = attrs.max_color_temp_kelvin ?? 6500;
+        const kelvin = attrs.color_temp_kelvin ?? Math.round((minK + maxK) / 2);
+
+        return {
+            id: e.entity_id,
+            label: e.name || e.entity_id,
+            on,
+            unavailable,
+            brightnessPct,
+            kelvin,
+            minK,
+            maxK,
+            supportsBrightness: LightsMath.supportsBrightness(modes),
+            supportsCt: LightsMath.supportsCt(modes),
+        };
+    }
+
+    function sublabelFor(m) {
+        if (m.unavailable) return 'UNAVAILABLE';
+        if (!m.on) return 'OFF';
+        if (!m.supportsBrightness) return 'ON';
+        const pct = `${Math.round(m.brightnessPct)}%`;
+        return m.supportsCt ? `${pct} · ${Math.round(m.kelvin)} K` : pct;
+    }
+
+    // ── Lifecycle ──
+
+    async function init() {
+        if (!document.getElementById('lights-view')) return;
+        resetState();
+        menuActive = true;
+        // Mount generation: an older init() suspended at an await and
+        // resuming after a remount passes the shared menuActive check and
+        // would render into a container that's no longer ours.
+        const gen = ++mountGen;
+
+        // Cached-first render: draw the previous snapshot immediately so
+        // the view isn't blank while the network fetch is in flight.
+        // refreshLights() below patches any changes in place.
+        if (lights.length > 0) {
+            buildArcItems();
+            renderArc();
+            startAnimation();
+            refreshLights();
+        } else {
+            loading = true;
+            renderLoading();
+            const { ok, entities } = await fetchEntities();
+            if (gen !== mountGen || !menuActive) return;  // destroyed/remounted while fetching
+            loading = false;
+
+            if (!ok) {
+                renderError();
+            } else {
+                lights = entities.map(modelFromEntity);
+                if (lights.length === 0) {
+                    renderEmpty();
+                } else {
+                    buildArcItems();
+                    renderArc();
+                    startAnimation();
+                }
+            }
+        }
+    }
+
+    function destroy() {
+        // Flush any pending debounced service call immediately (fire-and
+        // forget) so a queued brightness/CT change isn't lost on nav-away.
+        for (const entityId of Array.from(pendingByEntity.keys())) {
+            flushEntity(entityId);
+        }
+        resetState();
+    }
+
+    /** Fetch fresh data and update in-place without flicker. */
+    async function refreshLights() {
+        if (!menuActive || loading) return;
+        const { ok, entities } = await fetchEntities();
+        if (!ok || !menuActive) return;
+        applyEntityUpdates(entities);
+    }
+
+    async function fetchEntities() {
+        try {
+            const resp = await fetch(`${HA_URL}/ha/entities?domain=light`);
+            if (!resp.ok) {
+                if (resp.status === 503) {
+                    const body = await resp.json().catch(() => ({}));
+                    console.warn('[LIGHTS] HA not connected:', body.error || resp.status);
+                } else {
+                    console.warn(`[LIGHTS] Entities fetch failed: HTTP ${resp.status}`);
+                }
+                return { ok: false, entities: [] };
+            }
+            const data = await resp.json();
+            return { ok: true, entities: data.entities || [] };
+        } catch (e) {
+            console.warn('[LIGHTS] Entities fetch failed:', e);
+            return { ok: false, entities: [] };
+        }
+    }
+
+    /** Merge fresh entity data (from GET or a broadcast push) into
+     * ``lights``, skipping any entity we have an optimistic change in
+     * flight for (echo suppression), then patch/rebuild the arc. */
+    function applyEntityUpdates(entityList) {
+        if (!entityList || !entityList.length) return;
+        const now = Date.now();
+
+        for (const e of entityList) {
+            const id = e.entity_id;
+            if (pendingByEntity.has(id) || inFlightEntities.has(id)) continue;
+            const sentAt = lastSentAt.get(id);
+            if (sentAt && (now - sentAt) < ECHO_SUPPRESS_MS) continue;
+
+            const model = modelFromEntity(e);
+            const idx = lights.findIndex(l => l.id === id);
+            if (idx === -1) lights.push(model);
+            else lights[idx] = model;
+        }
+
+        if (!menuActive) return;
+
+        const oldIds = arcItems.map(i => i.id).join(',');
+        buildArcItems();
+        const newIds = arcItems.map(i => i.id).join(',');
+
+        if (arcItems.length === 0) {
+            renderEmpty();
+            return;
+        }
+
+        if (oldIds !== newIds) {
+            arcCurrentIndex = Math.max(0, Math.min(arcCurrentIndex, arcItems.length - 1));
+            arcTargetIndex = Math.round(arcCurrentIndex);
+            const container = document.getElementById('lights-arc-container');
+            if (container) container.innerHTML = '';
+            renderArc();
+            startAnimation();
+        } else {
+            patchArcContent();
+        }
+    }
+
+    /** Update visible DOM elements in-place when item data changes
+     * (background refresh / broadcast push — no scroll in progress). */
+    function patchArcContent() {
+        for (const item of arcItems) patchRow(item);
+    }
+
+    /** Patch a single row's DOM in place: dimming, lamp glyph, sublabel,
+     * brightness bar. Used both for optimistic (wheel/GO/‹›) feedback and
+     * for background merges. Selection state is read from the row's own
+     * class rather than passed in, since callers may not know it. */
+    function patchRow(item) {
+        item.sublabel = sublabelFor(item);
+        const container = document.getElementById('lights-arc-container');
+        if (!container) return;
+        const el = container.querySelector(`[data-item-id="${item.id}"]`);
+        if (!el) return;
+
+        el.classList.toggle('lights-item-unavailable', !!item.unavailable);
+        el.classList.toggle('lights-item-off', !item.unavailable && !item.on);
+
+        const lamp = el.querySelector('.lights-lamp-badge');
+        if (lamp) {
+            lamp.classList.remove('lights-lamp-on', 'lights-lamp-off', 'lights-lamp-unavailable');
+            lamp.classList.add(item.unavailable ? 'lights-lamp-unavailable'
+                : (item.on ? 'lights-lamp-on' : 'lights-lamp-off'));
+        }
+
+        const subEl = el.querySelector('.cd-arc-item-sublabel');
+        if (subEl) subEl.textContent = item.sublabel;
+
+        syncBar(el, item);
+    }
+
+    /** Add/remove/update the brightness bar for a row. Visible only on
+     * the selected row of an on, dimmable, available light. */
+    function syncBar(el, item) {
+        const selected = el.classList.contains('cd-arc-item-selected');
+        const showBar = selected && item.on && item.supportsBrightness && !item.unavailable;
+        let bar = el.querySelector('.lights-vol');
+        if (showBar) {
+            if (!bar) {
+                const textWrapper = el.querySelector('.cd-arc-item-text');
+                bar = document.createElement('div');
+                bar.className = 'lights-vol';
+                const fill = document.createElement('div');
+                fill.className = 'lights-vol-fill';
+                bar.appendChild(fill);
+                textWrapper?.appendChild(bar);
+            }
+            const fill = bar.querySelector('.lights-vol-fill');
+            if (fill) fill.style.width = `${Math.round(item.brightnessPct)}%`;
+        } else if (bar) {
+            bar.remove();
+        }
+    }
+
+    // ── Arc Browser ──
+
+    /** Rebuild ``arcItems`` from ``lights``. A fresh array each call (not
+     * an alias of ``lights``) so callers can diff old vs. new id sets
+     * before this runs (see applyEntityUpdates). Model objects themselves
+     * are shared by reference, so an optimistic mutation on an arcItems
+     * entry (handleVolumeEvent/handleButton) is visible on the matching
+     * ``lights`` entry too. */
+    function buildArcItems() {
+        arcItems = lights.map(m => {
+            m.sublabel = sublabelFor(m);
+            return m;
+        });
+    }
+
+    function getVisibleItems() {
+        return ArcMath.getVisibleItems(arcCurrentIndex, arcItems);
+    }
+
+    function updateExistingElements(container) {
+        const existingItems = Array.from(container.querySelectorAll('.cd-arc-item'));
+        const visibleItems = getVisibleItems();
+
+        if (existingItems.length !== visibleItems.length) return false;
+
+        for (let i = 0; i < existingItems.length; i++) {
+            if (!existingItems[i] || !visibleItems[i] ||
+                existingItems[i].dataset.itemId !== visibleItems[i].id) {
+                return false;
+            }
+        }
+
+        existingItems.forEach((element, index) => {
+            const item = visibleItems[index];
+            if (!item) return;
+            element.style.transform = `translate(${item.x}px, ${item.y}px) scale(${item.scale})`;
+
+            const nameEl = element.querySelector('.cd-arc-item-name');
+            if (item.isSelected && !element.classList.contains('cd-arc-item-selected')) {
+                element.classList.add('cd-arc-item-selected');
+                if (nameEl) nameEl.classList.add('selected');
+            } else if (!item.isSelected && element.classList.contains('cd-arc-item-selected')) {
+                element.classList.remove('cd-arc-item-selected');
+                if (nameEl) nameEl.classList.remove('selected');
+            }
+
+            syncBar(element, item);
+        });
+
+        return true;
+    }
+
+    function renderArc() {
+        const container = document.getElementById('lights-arc-container');
+        if (!container || !arcItems.length) return;
+
+        if (updateExistingElements(container)) return;
+
+        container.innerHTML = '';
+        const visibleItems = getVisibleItems();
+
+        for (const item of visibleItems) {
+            const el = document.createElement('div');
+            el.className = 'cd-arc-item leaf';
+            el.dataset.itemId = item.id;
+            if (item.isSelected) el.classList.add('cd-arc-item-selected');
+            if (item.unavailable) el.classList.add('lights-item-unavailable');
+            else if (!item.on) el.classList.add('lights-item-off');
+            el.style.transform = `translate(${item.x}px, ${item.y}px) scale(${item.scale})`;
+
+            const textEl = document.createElement('div');
+            textEl.className = 'cd-arc-item-text';
+
+            const nameEl = document.createElement('div');
+            nameEl.className = 'cd-arc-item-name';
+            if (item.isSelected) nameEl.classList.add('selected');
+            nameEl.textContent = item.label;
+            textEl.appendChild(nameEl);
+
+            const subEl = document.createElement('div');
+            subEl.className = 'cd-arc-item-sublabel';
+            subEl.textContent = item.sublabel;
+            textEl.appendChild(subEl);
+
+            if (item.isSelected && item.on && item.supportsBrightness && !item.unavailable) {
+                const bar = document.createElement('div');
+                bar.className = 'lights-vol';
+                const fill = document.createElement('div');
+                fill.className = 'lights-vol-fill';
+                fill.style.width = `${Math.round(item.brightnessPct)}%`;
+                bar.appendChild(fill);
+                textEl.appendChild(bar);
+            }
+
+            el.appendChild(textEl);
+
+            const badge = document.createElement('div');
+            badge.className = 'cd-arc-item-badge lights-lamp-badge';
+            badge.classList.add(item.unavailable ? 'lights-lamp-unavailable'
+                : (item.on ? 'lights-lamp-on' : 'lights-lamp-off'));
+            badge.innerHTML = LAMP_SVG;
+            el.appendChild(badge);
+
+            container.appendChild(el);
+        }
+    }
+
+    function renderLoading() {
+        const container = document.getElementById('lights-arc-container');
+        if (!container) return;
+        container.innerHTML = '';
+        const msg = document.createElement('div');
+        msg.className = 'lights-empty';
+        msg.textContent = 'Loading…';
+        container.appendChild(msg);
+    }
+
+    function renderEmpty() {
+        const container = document.getElementById('lights-arc-container');
+        if (!container) return;
+        container.innerHTML = '';
+        const msg = document.createElement('div');
+        msg.className = 'lights-empty';
+        msg.innerHTML = 'No lights found<br><span style="font-size:13px;opacity:0.5">Label entities "bs5c" in Home Assistant</span>';
+        container.appendChild(msg);
+    }
+
+    function renderError() {
+        const container = document.getElementById('lights-arc-container');
+        if (!container) return;
+        container.innerHTML = '';
+        const msg = document.createElement('div');
+        msg.className = 'lights-empty';
+        msg.textContent = 'Home Assistant unreachable';
+        container.appendChild(msg);
+    }
+
+    function checkForSelectionClick() {
+        const centerIndex = Math.round(arcCurrentIndex);
+        const currentItem = arcItems[centerIndex];
+        if (currentItem && currentItem.id !== lastClickedItemId) {
+            lastClickedItemId = currentItem.id;
+            if (window.uiStore?.sendClickCommand) {
+                window.uiStore.sendClickCommand();
+            }
+        }
+    }
+
+    function startAnimation() {
+        if (arcAnimFrame) return;
+        let lastRenderedIndex = -999;
+        let lastRenderTime = 0;
+        const MIN_RENDER_INTERVAL = 16;
+
+        function tick() {
+            const route = window.uiStore?.currentRoute;
+            if (route !== 'menu/lights') {
+                arcAnimFrame = null;
+                return;
+            }
+
+            const diff = arcTargetIndex - arcCurrentIndex;
+            if (Math.abs(diff) < 0.01) {
+                arcCurrentIndex = arcTargetIndex;
+            } else {
+                arcCurrentIndex += diff * SCROLL_SPEED;
+            }
+
+            checkForSelectionClick();
+
+            const positionChanged = Math.abs(arcCurrentIndex - lastRenderedIndex) > 0.001;
+            const now = Date.now();
+            const enoughTimeElapsed = (now - lastRenderTime) >= MIN_RENDER_INTERVAL;
+
+            if (positionChanged && enoughTimeElapsed) {
+                renderArc();
+                lastRenderedIndex = arcCurrentIndex;
+                lastRenderTime = now;
+            }
+
+            arcAnimFrame = requestAnimationFrame(tick);
+        }
+        arcAnimFrame = requestAnimationFrame(tick);
+    }
+
+    function scrollArc(direction, speed) {
+        const speedMultiplier = Math.min(speed / 10, 5);
+        const scrollStep = SCROLL_STEP * speedMultiplier;
+
+        if (direction === 'clock') {
+            arcTargetIndex = Math.min(arcItems.length - 1, arcTargetIndex + scrollStep);
+        } else {
+            arcTargetIndex = Math.max(0, arcTargetIndex - scrollStep);
+        }
+
+        lastScrollTime = Date.now();
+
+        if (arcSnapTimer) clearTimeout(arcSnapTimer);
+        arcSnapTimer = setTimeout(() => {
+            if (Date.now() - lastScrollTime >= SNAP_DELAY) {
+                const closest = Math.round(arcTargetIndex);
+                arcTargetIndex = Math.max(0, Math.min(arcItems.length - 1, closest));
+            }
+        }, SNAP_DELAY);
+
+        startAnimation();
+    }
+
+    function snapToNearest() {
+        const nearest = Math.round(arcCurrentIndex);
+        arcCurrentIndex = Math.max(0, Math.min(arcItems.length - 1, nearest));
+        arcTargetIndex = arcCurrentIndex;
+        if (arcSnapTimer) {
+            clearTimeout(arcSnapTimer);
+            arcSnapTimer = null;
+        }
+    }
+
+    // ── Debounced sender ──
+
+    function queueChange(entityId, patch) {
+        let pending = pendingByEntity.get(entityId);
+        if (!pending || pending.off) pending = { data: {} };
+        pending.data = { ...pending.data, ...patch };
+        if (pending.timer) clearTimeout(pending.timer);
+        pending.timer = setTimeout(() => { flushEntity(entityId); }, DEBOUNCE_MS);
+        pendingByEntity.set(entityId, pending);
+    }
+
+    function queueOff(entityId) {
+        const existing = pendingByEntity.get(entityId);
+        if (existing?.timer) clearTimeout(existing.timer);
+        const pending = { off: true };
+        pending.timer = setTimeout(() => { flushEntity(entityId); }, DEBOUNCE_MS);
+        pendingByEntity.set(entityId, pending);
+    }
+
+    /** Fire the queued change for one entity now (used by the trailing
+     * debounce timer, and by destroy()/GO to flush immediately). */
+    function flushEntity(entityId) {
+        const pending = pendingByEntity.get(entityId);
+        if (!pending) return Promise.resolve();
+        pendingByEntity.delete(entityId);
+        if (pending.timer) clearTimeout(pending.timer);
+        return sendService(entityId, pending);
+    }
+
+    /** POST /ha/service. ``pending`` is either { off: true } or
+     * { data: {...} } (turn_on with the merged brightness/CT patch, or
+     * an empty data object for a bare turn_on — e.g. GO's explicit
+     * toggle, which must send no data per the API contract). */
+    function sendService(entityId, pending) {
+        inFlightEntities.add(entityId);
+        const body = pending.off
+            ? { domain: 'light', service: 'turn_off', entity_id: entityId }
+            : {
+                domain: 'light', service: 'turn_on', entity_id: entityId,
+                ...(pending.data && Object.keys(pending.data).length ? { data: pending.data } : {}),
+            };
+        return fetch(`${HA_URL}/ha/service`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        }).then(() => {
+            lastSentAt.set(entityId, Date.now());
+        }).catch(e => {
+            console.warn('[LIGHTS] Service call failed:', e);
+        }).finally(() => {
+            inFlightEntities.delete(entityId);
+        });
+    }
+
+    // ── Event Handlers ──
+
+    function handleNavEvent(data) {
+        if (menuActive && arcItems.length) {
+            scrollArc(data.direction, data.speed || 10);
+            return true;
+        }
+        return false;
+    }
+
+    /** Volume wheel over the selected light row trims ITS brightness
+     * (hardware-input.js offers views the wheel before the global master
+     * volume — see hardware-input.js handleVolumeEvent). Only falls
+     * through to master volume when the list is empty/not loaded. */
+    function handleVolumeEvent(data) {
+        if (!menuActive || !arcItems.length) return false;
+
+        const item = arcItems[Math.round(arcCurrentIndex)];
+        if (!item) return false;
+        if (item.unavailable || !item.supportsBrightness) return true;  // consume, no-op
+
+        const dirSign = data.direction === 'clock' ? 1 : -1;
+        if (!item.on && dirSign < 0) return true;  // wheel-down on an off light: no-op
+
+        const wasOff = !item.on;
+        const nextPct = LightsMath.stepBrightness(item.brightnessPct, data.direction, data.speed || 10);
+
+        if (wasOff) item.on = true;
+        item.brightnessPct = nextPct;
+
+        if (item.brightnessPct <= 0) {
+            item.on = false;
+            item.brightnessPct = 0;
+            lastKnownPct.set(item.id, 0);
+            queueOff(item.id);
+        } else {
+            lastKnownPct.set(item.id, Math.round(item.brightnessPct));
+            queueChange(item.id, { brightness_pct: Math.round(item.brightnessPct) });
+        }
+
+        patchRow(item);
+        return true;
+    }
+
+    function handleButton(button) {
+        if (!menuActive || !arcItems.length) return false;
+
+        if (button === 'go') {
+            snapToNearest();
+            const item = arcItems[arcTargetIndex];
+            if (!item || item.unavailable) return true;
+
+            // Explicit toggle overrides any queued brightness/CT change —
+            // drop the pending debounce, this is the authoritative command.
+            const pending = pendingByEntity.get(item.id);
+            if (pending?.timer) clearTimeout(pending.timer);
+            pendingByEntity.delete(item.id);
+
+            const turningOn = !item.on;
+            item.on = turningOn;
+            patchRow(item);
+            sendService(item.id, turningOn ? { data: {} } : { off: true });
+            return true;
+        }
+
+        if (button === 'left' || button === 'right') {
+            const item = arcItems[Math.round(arcCurrentIndex)];
+            if (!item || item.unavailable || !item.supportsCt) return true;
+
+            item.kelvin = LightsMath.stepKelvin(item.kelvin, button, item.minK, item.maxK);
+            if (!item.on) item.on = true;  // HA turns the light on as a side effect
+            patchRow(item);
+            queueChange(item.id, { color_temp_kelvin: Math.round(item.kelvin) });
+            return true;
+        }
+
+        return false;
+    }
+
+    /** Broadcast push: { entities: [...changed lights...] }. Echo
+     * suppression (see applyEntityUpdates) keeps our own optimistic
+     * changes from being clobbered by the round-trip. */
+    function updateMetadata(data) {
+        if (!data || !Array.isArray(data.entities)) return;
+        applyEntityUpdates(data.entities);
+    }
+
+    // ── Public API ──
+    return {
+        init,
+        destroy,
+        handleNavEvent,
+        handleButton,
+        handleVolumeEvent,
+        updateMetadata,
+        get isActive() { return menuActive; },
+    };
+})();
+
+// ── LIGHTS Source Preset ──
+window.SourcePresets = window.SourcePresets || {};
+window.SourcePresets.lights = {
+    controller: window.LightsView,
+    item: { title: 'LYS', path: 'menu/lights' },
+    view: {
+        title: 'LYS',
+        content: `
+            <div id="lights-view" class="media-view" style="background: black;">
+                <div id="lights-arc-container" class="cd-arc-container"></div>
+            </div>`
+    },
+
+    onMount() {
+        if (window.LightsView) window.LightsView.init();
+    },
+
+    onRemove() {
+        if (window.LightsView) window.LightsView.destroy();
+    },
+};

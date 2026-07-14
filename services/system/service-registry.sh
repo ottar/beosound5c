@@ -25,6 +25,7 @@ ALL_SERVICES=(
     "beo-source-news.service"
     "beo-source-radio.service"
     "beo-source-music-assistant.service"
+    "beo-homeassistant.service"
     "beo-ui.service"
     "beo-notify-failure@.service"
     "beo-health.service"
@@ -53,6 +54,7 @@ STATUS_SERVICES=(
     "beo-source-news.service"
     "beo-source-radio.service"
     "beo-source-music-assistant.service"
+    "beo-homeassistant.service"
     "beo-ui.service"
 )
 
@@ -78,6 +80,7 @@ SERVICE_DESC["beo-source-plex.service"]="Plex Source (Port 8778)"
 SERVICE_DESC["beo-source-news.service"]="News Source (Port 8776)"
 SERVICE_DESC["beo-source-radio.service"]="Radio Source (Port 8779)"
 SERVICE_DESC["beo-source-music-assistant.service"]="Music Assistant Source (Port 8780)"
+SERVICE_DESC["beo-homeassistant.service"]="Home Assistant Bridge (Port 8781)"
 SERVICE_DESC["beo-ui.service"]="Chromium UI Kiosk"
 
 # Optional sources: menu_key|service|emoji|label
@@ -92,4 +95,5 @@ OPTIONAL_SOURCES=(
     "NEWS|beo-source-news.service|📰|News source"
     "RADIO|beo-source-radio.service|📻|Radio Browser source"
     "MUSIC|beo-source-music-assistant.service|🎶|Music Assistant source"
+    "LYS|beo-homeassistant.service|💡|Home Assistant bridge"
 )

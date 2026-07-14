@@ -46,6 +46,9 @@ const AppConfig = {
     // Music Assistant source
     musicAssistantServiceUrl: 'http://localhost:8780',
 
+    // Home Assistant bridge (beo-homeassistant)
+    haServiceUrl: 'http://localhost:8781',
+
     // Player service (Sonos/BlueSound — for direct transport commands)
     playerUrl: 'http://localhost:8766',
 

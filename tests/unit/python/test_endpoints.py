@@ -33,6 +33,9 @@ class TestPorts:
     def test_radio_port(self):
         assert E.RADIO_PORT == 8779
 
+    def test_homeassistant_port(self):
+        assert E.HOMEASSISTANT_PORT == 8781
+
 
 class TestUrlBuilders:
     def test_player_url(self):

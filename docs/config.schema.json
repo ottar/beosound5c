@@ -90,6 +90,11 @@
           "format": "uri",
           "description": "HA webhook endpoint for button/event forwarding (used when transport.mode is 'webhook' or 'both').",
           "default": "http://homeassistant.local:8123/api/webhook/beosound5c"
+        },
+        "label": {
+          "type": "string",
+          "default": "bs5c",
+          "description": "HA label marking entities exposed to this device (lights view and future HA domains). Opt-in: only labeled entities appear."
         }
       },
       "additionalProperties": false
@@ -315,6 +320,12 @@
           "type": "string",
           "description": "Source or view identifier.",
           "examples": ["cd", "usb", "security"]
+        },
+        "visible": {
+          "type": "string",
+          "enum": ["auto", "always", "never"],
+          "default": "auto",
+          "description": "Menu visibility for the item's source. 'auto' (default) shows the item only while its source service is registered, hiding it once the source goes away; 'always' shows it unconditionally (used for non-source views like lights that have no source lifecycle); 'never' always hides it."
         },
         "hidden": {
           "type": "boolean",
