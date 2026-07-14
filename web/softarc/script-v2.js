@@ -1147,9 +1147,11 @@ class ArcList {
         if (e.key === 'ArrowUp') {
             this.targetIndex = Math.max(0, this.targetIndex - this.SCROLL_STEP);
             this.setupSnapTimer();
+            this._ensureAnimation();
         } else if (e.key === 'ArrowDown') {
             this.targetIndex = Math.min(this.items.length - 1, this.targetIndex + this.SCROLL_STEP);
             this.setupSnapTimer();
+            this._ensureAnimation();
         } else if (e.key === 'ArrowLeft') {
             this.handleButton('left');
         } else if (e.key === 'ArrowRight') {
@@ -1187,9 +1189,7 @@ class ArcList {
             this.setupSnapTimer();
         }
 
-        if (!this.animationFrame) {
-            this.currentIndex = this.targetIndex;
-        }
+        this._ensureAnimation();
     }
 
     // ─── SNAP TIMER ──────────────────────────────────────────────────
@@ -1200,6 +1200,7 @@ class ArcList {
             if (Date.now() - this.lastScrollTime >= this.SNAP_DELAY) {
                 const closest = Math.round(this.targetIndex);
                 this.targetIndex = Math.max(0, Math.min(this.items.length - 1, closest));
+                this._ensureAnimation();  // loop may have parked on a fractional index
             }
         }, this.SNAP_DELAY);
     }
@@ -1218,6 +1219,8 @@ class ArcList {
     // ─── ANIMATION LOOP ─────────────────────────────────────────────
 
     startAnimation() {
+        if (this.animationFrame) return;  // already running
+
         let lastRenderedIndex = this.currentIndex;
         let lastRenderTime = 0;
         const MIN_RENDER_INTERVAL = 16;
@@ -1248,9 +1251,23 @@ class ArcList {
                 this.updateCounter();
             }
 
+            // Idle stop: converged on the target and the final frame is
+            // rendered — park the loop instead of spinning at 60 Hz doing
+            // nothing. Everything that moves targetIndex calls
+            // _ensureAnimation() to wake it again.
+            if (this.currentIndex === this.targetIndex && !positionChanged) {
+                this.animationFrame = null;
+                return;
+            }
+
             this.animationFrame = requestAnimationFrame(animate);
         };
         animate();
+    }
+
+    /** Restart the parked animation loop (no-op while it is running). */
+    _ensureAnimation() {
+        if (!this.animationFrame) this.startAnimation();
     }
 
     _pauseAnimation() {
@@ -1359,8 +1376,12 @@ class ArcList {
             const nameClass = `item-name ${isSelected ? 'selected' : 'unselected'}`;
             if (nameEl.className !== nameClass) nameEl.className = nameClass;
 
-            const transform = `translate(${item.x}px, ${item.y}px) scale(${item.scale})`;
+            // Scale only the image wrapper, never the row: scaling the row
+            // GPU-stretches the rasterised text (permanently fuzzy on the
+            // outer rows). Text size hierarchy comes from CSS font-size.
+            const transform = `translate(${item.x}px, ${item.y}px)`;
             if (el.style.transform !== transform) el.style.transform = transform;
+            this._applyImageScale(el, item.scale);
             if (el.style.opacity !== '1') el.style.setProperty('opacity', '1', 'important');
             if (el.style.filter !== 'none') el.style.setProperty('filter', 'none', 'important');
 
@@ -1400,8 +1421,9 @@ class ArcList {
             if (!item) return;
 
             el.classList.remove('playlist-enter', 'track-exit');
-            const transform = `translate(${item.x}px, ${item.y}px) scale(${item.scale})`;
+            const transform = `translate(${item.x}px, ${item.y}px)`;
             if (el.style.transform !== transform) el.style.transform = transform;
+            this._applyImageScale(el, item.scale);
             if (el.style.opacity !== '1') el.style.setProperty('opacity', '1', 'important');
             if (el.style.filter !== 'none') el.style.filter = 'none';
 
@@ -1427,6 +1449,16 @@ class ArcList {
         if (navigatable) wrapper.classList.add('stack');
         wrapper.appendChild(this.createImageElement(item));
         return wrapper;
+    }
+
+    /** Depth shrink for the artwork only (rows themselves are never scaled
+     *  — see render()). scale is already quantised by ArcMath, so the
+     *  string compare below makes this a no-op write once settled. */
+    _applyImageScale(el, scale) {
+        const wrap = el.lastElementChild;
+        if (!wrap || !wrap.classList.contains('item-image-wrap')) return;
+        const t = scale === 1 ? '' : `scale(${scale})`;
+        if (wrap.style.transform !== t) wrap.style.transform = t;
     }
 
     createImageElement(item) {

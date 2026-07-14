@@ -304,9 +304,12 @@ body {
     background-color: rgba(255, 255, 255, 0.1);
 }
 
-/* Performance optimization - tells browser what properties will change */
+/* Only transform is promoted: hinting opacity/filter too forced every row
+   onto its own composited layer whose cached raster Chromium reuses across
+   scale changes — one source of the permanently fuzzy text. Rows now only
+   translate (see script-v2 render()), so transform alone is cheap and safe. */
 .arc-item {
-    will-change: transform, opacity, filter;
+    will-change: transform;
 }
 
 /* Accessibility - focus outline for keyboard navigation */
