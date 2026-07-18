@@ -51,7 +51,11 @@ const ArcMath = (() => {
         const padding           = opts.padding ?? 20;
         const arcRadius         = opts.arcRadius ?? c.arcRadius;
 
-        const scale = Math.max(scaleFloor, 1.0 - absPos * scaleFactor);
+        // Scale is quantised to 1/100 so consumers that write it into a
+        // transform string get a stable value once the wheel settles
+        // (continuous floats made every frame's string unique → a style
+        // write per row per frame even at rest).
+        const scale = Math.round(Math.max(scaleFloor, 1.0 - absPos * scaleFactor) * 100) / 100;
         const y     = actualRelativePos * (baseItemSize * scale + padding);
         // Horizontal position follows a true circle of radius arcRadius
         // (like the original BeoSound 5 arc): items bow left at the centre
@@ -61,7 +65,10 @@ const ArcMath = (() => {
             ? baseXOffset + (arcRadius - Math.sqrt(Math.max(0, arcRadius * arcRadius - y * y)))
             : baseXOffset + absPos * maxRadius * horizontalMult;
 
-        return { x, y, scale, opacity: 1 };
+        // Whole-pixel positions: text rendered at a half-pixel offset gets
+        // smeared across two pixel rows by antialiasing. Motion masks the
+        // 1px stepping while scrolling; at rest rows sit on the pixel grid.
+        return { x: Math.round(x), y: Math.round(y), scale, opacity: 1 };
     }
 
     /**
