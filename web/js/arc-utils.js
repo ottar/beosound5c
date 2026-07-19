@@ -22,7 +22,25 @@ const ArcMath = (() => {
             scaleFactor:          _sa.scaleFactor ?? 0.10,
             scaleFloor:           _sa.scaleFloor ?? 0.58,
             arcRadius:            _sa.arcRadius ?? 620,
+            wheelEdgeX:           _sa.wheelEdgeX ?? 0,
+            wheelGap:             _sa.wheelGap ?? 12,
         };
+    }
+
+    /**
+     * X of the physical wheel's rim at vertical offset `y` from the list
+     * centre (which coincides with the wheel hub height). Rows right-trim
+     * against this so text never runs under the wheel. Returns Infinity
+     * when the rim doesn't reach this row (or the trim is disabled).
+     */
+    function wheelRimX(y) {
+        const parentC = (window.parent?.Constants || window.Constants) || {};
+        const edgeX = parentC.softarc?.wheelEdgeX ?? 0;
+        if (!edgeX) return Infinity;
+        const hubX = parentC.arc?.centerX ?? 1147;
+        const rimR = hubX - edgeX;
+        if (Math.abs(y) >= rimR) return Infinity;
+        return hubX - Math.sqrt(rimR * rimR - y * y);
     }
 
     /**
@@ -117,7 +135,7 @@ const ArcMath = (() => {
         }
     }
 
-    return { getConstants, getItemPosition, getVisibleItems, applyTransform };
+    return { getConstants, getItemPosition, getVisibleItems, applyTransform, wheelRimX };
 })();
 
 // Export for both module and script contexts

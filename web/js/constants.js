@@ -112,7 +112,15 @@ const Constants = {
         // at centre) like the original, instead of a linear "V". Larger =
         // gentler. maxRadius/horizontalMultiplier above are the legacy
         // linear fallback used only when arcRadius is 0.
-        arcRadius: 620
+        arcRadius: 620,
+        // Physical-wheel footprint: the wheel hub sits off-screen right
+        // (Constants.arc.centerX) and its rim reaches leftmost to
+        // wheelEdgeX at mid-height. Rows are right-trimmed (ellipsis)
+        // against the rim minus wheelGap so text never runs under the
+        // wheel — the list's right boundary follows the wheel edge.
+        // Set wheelEdgeX to 0 to disable the trim.
+        wheelEdgeX: 750,
+        wheelGap: 12
     },
 
     // Placeholder artwork SVGs.

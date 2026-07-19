@@ -789,6 +789,7 @@ class ArcList {
             selectedElement.style.pointerEvents = 'auto';
             selectedElement.style.transform = `translate(${currentX}px, 0px) scale(1)`;
             selectedElement.style.transition = 'none';
+            selectedElement.style.paddingRight = ''; // drop wheel trim — breadcrumbs live far left
             selectedElement.classList.add('breadcrumb');
             selectedElement.classList.remove('selected');
             selectedElement.dataset.breadcrumbDepth = String(this.depth - 1);
@@ -1382,6 +1383,7 @@ class ArcList {
             const transform = `translate(${item.x}px, ${item.y}px)`;
             if (el.style.transform !== transform) el.style.transform = transform;
             this._applyImageScale(el, item.scale);
+            this._applyWheelClip(el, item);
             if (el.style.opacity !== '1') el.style.setProperty('opacity', '1', 'important');
             if (el.style.filter !== 'none') el.style.setProperty('filter', 'none', 'important');
 
@@ -1424,6 +1426,7 @@ class ArcList {
             const transform = `translate(${item.x}px, ${item.y}px)`;
             if (el.style.transform !== transform) el.style.transform = transform;
             this._applyImageScale(el, item.scale);
+            this._applyWheelClip(el, item);
             if (el.style.opacity !== '1') el.style.setProperty('opacity', '1', 'important');
             if (el.style.filter !== 'none') el.style.filter = 'none';
 
@@ -1459,6 +1462,27 @@ class ArcList {
         if (!wrap || !wrap.classList.contains('item-image-wrap')) return;
         const t = scale === 1 ? '' : `scale(${scale})`;
         if (wrap.style.transform !== t) wrap.style.transform = t;
+    }
+
+    // Right-trim a row against the physical wheel's rim (padding-right →
+    // the ellipsis lands just left of the wheel edge), so the list's right
+    // boundary follows the wheel instead of a straight vertical line: mid
+    // rows trim hardest, outer rows keep full width. Quantised to 4px so
+    // scrolling doesn't reflow the text every frame.
+    _applyWheelClip(el, item) {
+        if (this._rowBox === undefined) {
+            const w = 380;  // .arc-item CSS width
+            this._rowBox = { left: (this.container.clientWidth - w) / 2, width: w };
+            this._wheelGap = ArcMath.getConstants().wheelGap;
+        }
+        const rim = ArcMath.wheelRimX(item.y);
+        let pad = 0;
+        if (isFinite(rim)) {
+            const rowRight = this._rowBox.left + this._rowBox.width + item.x;
+            pad = Math.max(0, Math.ceil((rowRight - (rim - this._wheelGap)) / 4) * 4);
+        }
+        const v = pad ? `${pad}px` : '';
+        if (el.style.paddingRight !== v) el.style.paddingRight = v;
     }
 
     createImageElement(item) {
