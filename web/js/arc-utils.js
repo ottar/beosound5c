@@ -96,10 +96,27 @@ const ArcMath = (() => {
             ? baseXOffset + (arcRadius - Math.sqrt(Math.max(0, arcRadius * arcRadius - y * y)))
             : baseXOffset + absPos * maxRadius * horizontalMult;
 
+        // Rest pose: where this row will sit once the wheel settles into
+        // its nearest integer slot. The wheel-rim trim is computed from
+        // this (not the per-frame pose) so a row's padding changes once
+        // per slot hop instead of every frame — padding is a layout
+        // property, and per-frame writes would reflow text mid-scroll.
+        // At rest the two poses coincide, so the trim is exact where it
+        // matters.
+        const rel0   = Math.round(actualRelativePos);
+        const scale0 = Math.round(Math.max(scaleFloor, 1.0 - Math.abs(rel0) * scaleFactor) * 100) / 100;
+        const restY  = rel0 * (baseItemSize * scale0 + padding);
+        const restX  = arcRadius > 0
+            ? baseXOffset + (arcRadius - Math.sqrt(Math.max(0, arcRadius * arcRadius - restY * restY)))
+            : baseXOffset + Math.abs(rel0) * maxRadius * horizontalMult;
+
         // Whole-pixel positions: text rendered at a half-pixel offset gets
         // smeared across two pixel rows by antialiasing. Motion masks the
         // 1px stepping while scrolling; at rest rows sit on the pixel grid.
-        return { x: Math.round(x), y: Math.round(y), scale, opacity: 1 };
+        return {
+            x: Math.round(x), y: Math.round(y), scale, opacity: 1,
+            restX: Math.round(restX), restY: Math.round(restY),
+        };
     }
 
     /**
@@ -132,6 +149,8 @@ const ArcMath = (() => {
                 y: pos.y,
                 scale: pos.scale,
                 opacity: pos.opacity,
+                restX: pos.restX,
+                restY: pos.restY,
                 isSelected: Math.abs(actualRel) < 0.5,
             });
         }
@@ -164,9 +183,11 @@ const ArcMath = (() => {
      *    panel). Selected-row emphasis comes from CSS font-size classes.
      *  - depth scale only on a designated child (artwork tile, badge),
      *    named by opts.scaleSelector; omit it for text-only rows.
-     *  - right-trim against the physical wheel rim (padding-right,
-     *    quantised to 4px so scrolling rarely reflows text) so no row
-     *    runs under the wheel. opts.trim === false disables it.
+     *  - right-trim against the physical wheel rim (padding-right) so no
+     *    row runs under the wheel. Computed from the row's REST pose
+     *    (nearest slot), so the padding changes once per slot hop, never
+     *    per frame — no text reflow mid-scroll. opts.trim === false
+     *    disables it.
      *
      * @param {Element} el   - The row element (already created).
      * @param {Object}  item - From getVisibleItems (x, y, scale).
@@ -192,13 +213,13 @@ const ArcMath = (() => {
         }
 
         if (opts.trim === false) return;
-        const rim = wheelRimX(item.y);
+        const rim = wheelRimX(item.restY ?? item.y);
         let pad = 0;
         if (isFinite(rim)) {
             const box = _rowBox(el);
             if (!box) return; // detached/unlaid-out — retried next frame
-            const rowRight = box.left + box.width + item.x;
-            pad = Math.max(0, Math.ceil((rowRight - (rim - _wheelCfg().gap)) / 4) * 4);
+            const rowRight = box.left + box.width + (item.restX ?? item.x);
+            pad = Math.max(0, Math.ceil(rowRight - (rim - _wheelCfg().gap)));
         }
         const v = pad ? `${pad}px` : '';
         if (el.style.paddingRight !== v) el.style.paddingRight = v;

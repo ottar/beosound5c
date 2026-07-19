@@ -70,12 +70,14 @@ place that enforces the contract above: translate-only row transform,
 depth scale only on the child named by `opts.scaleSelector` (softarc:
 `.item-image-wrap`, CD: `.cd-arc-item-badge`, join/lights: none — their
 emphasis is font-size only), and the right-trim against the physical
-wheel rim (`padding-right`, measured row box, 4px quantised). New arc
-views should call `applyRow`, never write `scale()` on a row.
+wheel rim (`Constants.wheel`). The trim writes `padding-right` — a
+layout property — so it is computed from the row's *rest pose* (its
+nearest integer slot, `restX`/`restY` from `getItemPosition`): the
+padding changes once per slot hop, never per frame, so scrolling never
+reflows text. New arc views should call `applyRow`, never write
+`scale()` on a row.
 
 ## Deferred (recommended, not implemented)
 
 - Drive drill-down/breadcrumb animations with the Web Animations API
   instead of per-frame JS style writes.
-- Compute the rim trim per integer row slot instead of per frame, so
-  scrolling never reflows text.
