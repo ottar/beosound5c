@@ -41,7 +41,7 @@
   --overlay-divider: #999;       /* overlay left-edge rule */
 
   /* ── Accent & interaction ────────────────────────────────────── */
-  --accent-rgb: 102, 153, 255;        /* headers, laser hover, actionable */
+  --accent-rgb:  255, 195, 86 /* 102, 153, 255 */;         /* headers, laser hover, actionable */
   --go-flash-rgb: 80, 140, 255;       /* GO-press flash */
   --go-flash-soft-rgb: 120, 170, 255; /* GO-flash gradient end */
   --focus-ring: #3b82f6;              /* keyboard focus outline */
@@ -72,7 +72,7 @@
 
   /* ── Menu arc, volume arc & laser pointer (SVG in index.html) ── */
   --menu-arc-start-rgb: var(--accent-rgb);
-  --menu-arc-end-rgb: 0, 255, 204;
+  --menu-arc-end-rgb: var(--accent-rgb) /* 0, 255, 204 */;
   --volume-arc-rgb: var(--accent-rgb);
   --laser-beam-rgb: var(--accent-rgb);
   --laser-dot-rgb: 128, 204, 255;
@@ -83,10 +83,10 @@
    */
 
   /* Arc list (softarc) */
-  --fs-arc-item: 1rem;               /* .item-name base */
-  --fs-arc-item-selected: 1rem;
-  --fs-arc-item-unselected: 1.15rem;
-  --fs-arc-section-header: 1rem;     /* Discover section dividers */
+  --fs-arc-item: 1.25rem;            /* .item-name base */
+  --fs-arc-item-selected: 1.25rem;
+  --fs-arc-item-unselected: 1.25rem;
+  --fs-arc-section-header: 1.5rem;     /* Discover section dividers */
   --fs-arc-cover-icon: 1.4rem;       /* icon in small cover rows */
   --fs-arc-tile-icon: 3.5rem;        /* icon in big placeholder tiles */
   --fs-hud: 0.875rem;                /* instructions + counter corners */
@@ -145,7 +145,7 @@
   --fs-camera-key: 13px;
 
   /* Misc */
-  --fs-menu-item: 14px;              /* left main-menu rows */
+  --fs-menu-item: 18px;              /* left main-menu rows */
   --fs-loading: 18px;
   --fs-empty-state: 16px;
   --fs-splash-title: 22px;

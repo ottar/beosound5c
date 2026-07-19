@@ -1,7 +1,70 @@
 @import url('theme.css');
 
+/* Regular */
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Italic */
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-Italic.otf') format('opentype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* Light */
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-Light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Light Italic */
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-LightItalic.otf') format('opentype');
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* Medium */
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Medium Italic */
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-MediumItalic.otf') format('opentype');
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* Bold */
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'BeoSupreme', sans-serif; /* 'Montserrat', sans-serif; */
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -37,7 +100,7 @@ html, body {
 }
 
 .list-item {
-  font-weight: 100;
+  font-weight: 500;
   font-size: var(--fs-menu-item);
   color: var(--text-primary);
   display: flex;
@@ -1178,7 +1241,7 @@ html, body {
 }
 
 .spotify-arc-label {
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'BeoSupreme', sans-serif; /* 'Montserrat', sans-serif; */
   font-size: 16px;
   font-weight: 300;
   color: rgba(var(--text-primary-rgb), 0.7);
