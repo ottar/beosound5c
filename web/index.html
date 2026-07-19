@@ -33,7 +33,8 @@
                     <stop offset="100%" style="stop-color: rgba(var(--volume-arc-rgb), 1)"/>
                 </linearGradient>
             </defs>
-            <!-- Arc following wheel curvature: center (1024,384), radius 252, left semicircle -->
+            <!-- Volume guide: left semicircle of r274, concentric with the
+                 physical wheel hub (Constants.wheel: centerX 1146, y 384). -->
             <path id="volume-arc-path"
                   d="M 1146 658 A 274 274 0 0 1 1146 110"
                   fill="none" stroke="url(#volArcGradient)"

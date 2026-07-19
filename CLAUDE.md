@@ -53,8 +53,10 @@ general sudo needs a password.
 
 ## Hardware / UI notes
 
-- Display is exactly **1024×768** (HDMI-1). The volume wheel arc is centred at
-  (1024,384) r274 → its left edge sits at x≈750; arc lists hug just left of it.
+- Display is exactly **1024×768** (HDMI-1). The physical wheel's on-screen
+  footprint is `Constants.wheel` (hub 1146,384, r396 → rim's leftmost point
+  x≈750); arc lists right-trim against that rim (`ArcMath.applyRow`). The
+  volume guide arc (index.html, r274) is concentric with the same hub.
 - Input model (`input.py`): nav wheel (`nav`) scrolls lists; volume wheel
   (`volume`) = volume; laser pointer (`laser`) picks the left main menu; GO/
   ‹/› buttons. GO is edge-detected (short `go` / long `go_long`).

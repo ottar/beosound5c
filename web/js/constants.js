@@ -21,6 +21,20 @@ const Constants = {
         menuAngleStep: 5
     },
 
+    // The PHYSICAL wheel's footprint on the 1024×768 panel — the single
+    // source of truth for where the wheel is. Calibrated on-device: the
+    // rim's leftmost point is centerX - radius = 750 at mid-height, and
+    // the volume guide arc in index.html (r274) is concentric with the
+    // same hub. Arc lists right-trim against this rim (ArcMath.applyRow)
+    // with `gap` px of clearance; radius 0 disables the trim.
+    // (Distinct from `arc` above, which is the laser MENU arc geometry.)
+    wheel: {
+        centerX: 1146,
+        centerY: 384,
+        radius: 396,
+        gap: 12
+    },
+
     // Laser position mapping (from laser-position-mapper.js)
     laser: {
         minPosition: 3,
@@ -112,15 +126,8 @@ const Constants = {
         // at centre) like the original, instead of a linear "V". Larger =
         // gentler. maxRadius/horizontalMultiplier above are the legacy
         // linear fallback used only when arcRadius is 0.
-        arcRadius: 620,
-        // Physical-wheel footprint: the wheel hub sits off-screen right
-        // (Constants.arc.centerX) and its rim reaches leftmost to
-        // wheelEdgeX at mid-height. Rows are right-trimmed (ellipsis)
-        // against the rim minus wheelGap so text never runs under the
-        // wheel — the list's right boundary follows the wheel edge.
-        // Set wheelEdgeX to 0 to disable the trim.
-        wheelEdgeX: 750,
-        wheelGap: 12
+        // (The wheel-rim trim reads Constants.wheel, not this block.)
+        arcRadius: 620
     },
 
     // Placeholder artwork SVGs.
@@ -142,6 +149,7 @@ window.Constants = Constants;
 // Freeze to prevent accidental modification
 Object.freeze(Constants);
 Object.freeze(Constants.arc);
+Object.freeze(Constants.wheel);
 Object.freeze(Constants.laser);
 Object.freeze(Constants.overlays);
 Object.freeze(Constants.timeouts);

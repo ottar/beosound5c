@@ -25,20 +25,20 @@ const ArcMath = (() => {
         };
     }
 
-    // Wheel-trim config, resolved once (Constants is frozen at load time).
-    // Left uncached while Constants is still missing so early calls retry.
+    // Physical-wheel config (Constants.wheel — the canonical model of
+    // where the wheel sits on the panel), resolved once since Constants
+    // is frozen at load time. Left uncached while Constants is still
+    // missing so early calls retry.
     let _wheelCfgCache;
     function _wheelCfg() {
         if (_wheelCfgCache !== undefined) return _wheelCfgCache;
         const parentC = window.parent?.Constants || window.Constants;
         if (!parentC) return null;
-        const edgeX = parentC.softarc?.wheelEdgeX ?? 0;
-        const hubX  = parentC.arc?.centerX ?? 1147;
+        const w = parentC.wheel;
         _wheelCfgCache = {
-            edgeX,
-            hubX,
-            rimR: hubX - edgeX,
-            gap:  parentC.softarc?.wheelGap ?? 12,
+            hubX: w?.centerX ?? 1146,
+            rimR: w?.radius ?? 0,      // 0 = trim disabled
+            gap:  w?.gap ?? 12,
         };
         return _wheelCfgCache;
     }
@@ -48,11 +48,11 @@ const ArcMath = (() => {
      * centre (which coincides with the wheel hub height). Rows right-trim
      * against this so text never runs under the wheel. Returns Infinity
      * when the rim doesn't reach this row (or the trim is disabled via
-     * Constants.softarc.wheelEdgeX = 0).
+     * Constants.wheel.radius = 0).
      */
     function wheelRimX(y) {
         const cfg = _wheelCfg();
-        if (!cfg || !cfg.edgeX || Math.abs(y) >= cfg.rimR) return Infinity;
+        if (!cfg || !cfg.rimR || Math.abs(y) >= cfg.rimR) return Infinity;
         return cfg.hubX - Math.sqrt(cfg.rimR * cfg.rimR - y * y);
     }
 
