@@ -433,7 +433,7 @@ window.JoinView = (() => {
         existingItems.forEach((element, index) => {
             const item = visibleItems[index];
             if (!item) return;
-            element.style.transform = `translate(${item.x}px, ${item.y}px)`;
+            element.style.transform = `translate(${item.x}px, ${item.y}px) rotate(${item.rotation || 0}deg)`;
 
             const nameEl = element.querySelector('.cd-arc-item-name');
             if (item.isSelected && !element.classList.contains('cd-arc-item-selected')) {
@@ -468,7 +468,7 @@ window.JoinView = (() => {
             el.dataset.itemId = item.id;
             if (item.isSelected) el.classList.add('cd-arc-item-selected');
             if (!item.hasContent) el.classList.add('join-no-content');
-            el.style.transform = `translate(${item.x}px, ${item.y}px)`;
+            el.style.transform = `translate(${item.x}px, ${item.y}px) rotate(${item.rotation || 0}deg)`;
 
             // Text wrapper
             const textEl = document.createElement('div');

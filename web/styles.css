@@ -1298,6 +1298,7 @@ html, body {
 /* Left-aligned like the original: arc on the LEFT, text runs right
    toward the wheel. Text truncates ~at the wheel's left edge. */
 #join-arc-container .cd-arc-item {
+  transform-origin: left center; /* rotation pivot = spoke anchor (see ArcMath) */
   width: 280px;
   justify-content: flex-start;
 }
@@ -1401,6 +1402,7 @@ html, body {
 }
 
 #lights-arc-container .cd-arc-item {
+  transform-origin: left center; /* rotation pivot = spoke anchor (see ArcMath) */
   width: 280px;
   justify-content: flex-start;
 }

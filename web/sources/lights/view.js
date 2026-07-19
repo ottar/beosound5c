@@ -382,7 +382,7 @@ window.LightsView = (() => {
         existingItems.forEach((element, index) => {
             const item = visibleItems[index];
             if (!item) return;
-            element.style.transform = `translate(${item.x}px, ${item.y}px)`;
+            element.style.transform = `translate(${item.x}px, ${item.y}px) rotate(${item.rotation || 0}deg)`;
 
             const nameEl = element.querySelector('.cd-arc-item-name');
             if (item.isSelected && !element.classList.contains('cd-arc-item-selected')) {
@@ -415,7 +415,7 @@ window.LightsView = (() => {
             if (item.isSelected) el.classList.add('cd-arc-item-selected');
             if (item.unavailable) el.classList.add('lights-item-unavailable');
             else if (!item.on) el.classList.add('lights-item-off');
-            el.style.transform = `translate(${item.x}px, ${item.y}px)`;
+            el.style.transform = `translate(${item.x}px, ${item.y}px) rotate(${item.rotation || 0}deg)`;
 
             const textEl = document.createElement('div');
             textEl.className = 'cd-arc-item-text';
