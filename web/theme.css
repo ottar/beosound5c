@@ -1,6 +1,6 @@
 /* BeoSound 5c — theme tokens.
  *
- * Single source of truth for every color used by the kiosk UI.
+ * Single source of truth for every color and font size in the kiosk UI.
  * Imported via @import from web/styles.css, web/softarc/styles.css and
  * web/softarc/splash.css; the SVG gradients in index.html (menu arc,
  * laser pointer) reference the tokens through inline style attributes.
@@ -76,4 +76,79 @@
   --volume-arc-rgb: var(--accent-rgb);
   --laser-beam-rgb: var(--accent-rgb);
   --laser-dot-rgb: 128, 204, 255;
+
+  /* ════ Type scale ═════════════════════════════════════════════════
+   * Font sizes, named by role like the colors above. px values are
+   * legacy fixed sizes; rem values scale with the root font size.
+   */
+
+  /* Arc list (softarc) */
+  --fs-arc-item: 1rem;               /* .item-name base */
+  --fs-arc-item-selected: 1rem;
+  --fs-arc-item-unselected: 1.15rem;
+  --fs-arc-section-header: 1rem;     /* Discover section dividers */
+  --fs-arc-cover-icon: 1.4rem;       /* icon in small cover rows */
+  --fs-arc-tile-icon: 3.5rem;        /* icon in big placeholder tiles */
+  --fs-hud: 0.875rem;                /* instructions + counter corners */
+  --fs-hud-sub: 0.7rem;              /* breadcrumb path over counter */
+  --fs-page-title: 1.5rem;           /* full-page text view */
+  --fs-page-body: 0.95rem;
+
+  /* CD-style arc lists (tracks) */
+  --fs-cd-item: 0.875rem;
+  --fs-cd-item-selected: 1.125rem;
+  --fs-cd-item-sub: 0.75rem;         /* duration + sublabel */
+  --fs-cd-badge: 2rem;               /* track №/state badge */
+  --fs-cd-badge-eject: 2.5rem;
+  --fs-cd-badge-small: 1.5rem;       /* toggle-on / back badges */
+
+  /* Control arc lists (join speakers, lights) */
+  --fs-control-item: 1.15rem;
+  --fs-control-item-selected: 1.7rem;
+  --fs-control-badge: 0.65rem;       /* tiny group icon */
+
+  /* Overlays (speaker overlay, playing context menu) */
+  --fs-overlay-title: 0.9rem;
+  --fs-overlay-row: 1.45rem;
+  --fs-overlay-help: 0.68rem;
+
+  /* Now playing / immersive */
+  --fs-nowplaying-title: 24px;
+  --fs-nowplaying-artist: 18px;
+  --fs-nowplaying-album: 16px;
+  --fs-immersive-title: 26px;
+  --fs-immersive-artist: 18px;
+  --fs-immersive-album: 15px;
+  --fs-video-badge: 10px;            /* "video" marker before artist */
+
+  /* Screensaver */
+  --fs-clock: 9rem;
+  --fs-clock-date: 1.4rem;
+  --fs-clock-weather: 1.6rem;
+  --fs-corner-clock: 1.6rem;
+  --fs-screensaver-title: 1.3rem;    /* cover name */
+  --fs-screensaver-sub: 1rem;
+
+  /* Volume readout */
+  --fs-volume-device: 13px;
+  --fs-volume-hint: 10px;
+
+  /* CD back / tracklist panel */
+  --fs-tracklist-body: 14px;
+  --fs-tracklist-header: 13px;
+  --fs-tracklist-duration: 12px;
+
+  /* Camera view */
+  --fs-camera-label: 14px;           /* LIVE text + feed label */
+  --fs-camera-placeholder: 13px;
+  --fs-camera-hint: 12px;
+  --fs-camera-key: 13px;
+
+  /* Misc */
+  --fs-menu-item: 14px;              /* left main-menu rows */
+  --fs-loading: 18px;
+  --fs-empty-state: 16px;
+  --fs-splash-title: 22px;
+  --fs-splash-body: 14px;
+  --fs-splash-url: 13px;
 }

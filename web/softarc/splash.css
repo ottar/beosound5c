@@ -18,13 +18,13 @@
 }
 .splash-card h2 {
     color: var(--text-primary);
-    font-size: 22px;
+    font-size: var(--fs-splash-title);
     font-weight: 300;
     letter-spacing: 2px;
     margin-bottom: 16px;
 }
 .splash-card p {
-    font-size: 14px;
+    font-size: var(--fs-splash-body);
     margin-bottom: 20px;
     line-height: 1.6;
 }
@@ -37,7 +37,7 @@
 }
 .setup-url {
     font-family: 'SF Mono', Monaco, Consolas, monospace;
-    font-size: 13px;
+    font-size: var(--fs-splash-url);
     color: var(--text-muted);
     word-break: break-all;
 }

@@ -32,7 +32,7 @@ body {
     top: 1rem;
     left: 1rem;
     color: var(--text-primary); /* Full bright white */
-    font-size: 0.875rem;
+    font-size: var(--fs-hud);
     z-index: 100; /* Above everything else */
 }
 
@@ -44,7 +44,7 @@ body {
     top: 1rem;
     right: 1rem;
     color: var(--text-primary); /* Full bright white */
-    font-size: 0.875rem;
+    font-size: var(--fs-hud);
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     z-index: 100; /* Above everything else */
     text-align: right;
@@ -53,7 +53,7 @@ body {
 /* Path indicator above the counter (V2 breadcrumb path) */
 #counter-path {
     display: none;
-    font-size: 0.7rem;
+    font-size: var(--fs-hud-sub);
     opacity: 0.5;
     margin-bottom: 0.25rem;
     max-width: 300px;
@@ -93,7 +93,7 @@ body {
     padding-right: 0; /* Remove padding since gap handles spacing */
     transition: all 75ms ease-out;
     /* Base font size and color for ALL items default 0.875 */
-    font-size: 1rem !important;
+    font-size: var(--fs-arc-item) !important;
     color: var(--text-primary); /* Always full bright white */
     font-weight: normal;
     /* Single line — long titles get an ellipsis instead of wrapping */
@@ -107,7 +107,7 @@ body {
 /* Selected items - both playlists and tracks */
 .item-name.selected {
     color: var(--text-primary) !important;
-    font-size: 1rem !important;
+    font-size: var(--fs-arc-item-selected) !important;
     font-weight: bold;
 }
 
@@ -117,7 +117,7 @@ body {
 .arc-item.arc-header .item-name,
 .arc-item.arc-header .item-name.selected,
 .arc-item.arc-header .item-name.unselected {
-    font-size: 1rem !important;
+    font-size: var(--fs-arc-section-header) !important;
     font-weight: 700;
     letter-spacing: 0.09em;
     text-transform: uppercase;
@@ -127,7 +127,7 @@ body {
 /* Unselected items - both playlists and tracks */
 .item-name.unselected {
     color: var(--text-primary) !important; /* Always full bright white */
-    font-size: 1.15rem !important;
+    font-size: var(--fs-arc-item-unselected) !important;
     font-weight: normal;
 }
 
@@ -195,7 +195,7 @@ body {
     border-radius: 0.35rem;
 }
 .arc-item.arc-cover .item-image.item-icon i {
-    font-size: 1.4rem;
+    font-size: var(--fs-arc-cover-icon);
 }
 /* Small cover rows: drop the "stacked deck" ghost cards — at 2.75rem the
    diagonal offsets just look like clutter next to the name. */
@@ -274,7 +274,7 @@ body {
 }
 
 .item-image.item-icon i {
-    font-size: 3.5rem;
+    font-size: var(--fs-arc-tile-icon);
 }
 
 /* Overlay that appears on top of selected images */
@@ -571,7 +571,7 @@ body {
 .page-view-scroll::-webkit-scrollbar { display: none; }
 
 .page-view-title {
-    font-size: 1.5rem;
+    font-size: var(--fs-page-title);
     font-weight: 300;
     letter-spacing: 1px;
     color: var(--text-primary);
@@ -580,7 +580,7 @@ body {
 }
 
 .page-view-body {
-    font-size: 0.95rem;
+    font-size: var(--fs-page-body);
     line-height: 1.7;
     color: rgba(var(--text-primary-rgb), 0.8);
 }

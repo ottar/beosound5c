@@ -38,7 +38,7 @@ html, body {
 
 .list-item {
   font-weight: 100;
-  font-size: 14px;
+  font-size: var(--fs-menu-item);
   color: var(--text-primary);
   display: flex;
   justify-content: right;
@@ -156,18 +156,18 @@ html, body {
 }
 
 .media-view-title {
-  font-size: 24px;
+  font-size: var(--fs-nowplaying-title);
   font-weight: bold;
   margin-bottom: 8px;
 }
 
 .media-view-artist {
-  font-size: 18px;
+  font-size: var(--fs-nowplaying-artist);
   margin-bottom: 4px;
 }
 
 .media-view-album {
-  font-size: 16px;
+  font-size: var(--fs-nowplaying-album);
   opacity: 0.8;
 }
 
@@ -229,9 +229,9 @@ html, body {
   z-index: 2;
 }
 
-.immersive-info-title  { font-size: 26px; font-weight: bold; margin-bottom: 12px; }
-.immersive-info-artist { font-size: 18px; margin-bottom: 8px; }
-.immersive-info-album  { font-size: 15px; opacity: 0.8; }
+.immersive-info-title  { font-size: var(--fs-immersive-title); font-weight: bold; margin-bottom: 12px; }
+.immersive-info-artist { font-size: var(--fs-immersive-artist); margin-bottom: 8px; }
+.immersive-info-album  { font-size: var(--fs-immersive-album); opacity: 0.8; }
 
 /* Canvas / music-video availability dots.
    ● before title  = Spotify Canvas found for this track.
@@ -241,7 +241,7 @@ html, body {
 .immersive-info-title.has-canvas::before,
 .immersive-info-artist.has-video::before {
   content: '●';
-  font-size: 10px;
+  font-size: var(--fs-video-badge);
   position: absolute;
   left: -18px;
   top: 50%;
@@ -401,7 +401,7 @@ html, body {
 
 .camera-live-text {
   color: var(--live-badge);
-  font-size: 14px;
+  font-size: var(--fs-camera-label);
   font-weight: 600;
   letter-spacing: 3px;
 }
@@ -434,7 +434,7 @@ html, body {
 
 .camera-feed-label {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--fs-camera-label);
   font-weight: 400;
   letter-spacing: 2px;
   text-transform: uppercase;
@@ -467,7 +467,7 @@ html, body {
   align-items: center;
   justify-content: center;
   color: rgba(var(--text-primary-rgb), 0.4);
-  font-size: 13px;
+  font-size: var(--fs-camera-placeholder);
   letter-spacing: 1px;
 }
 
@@ -477,7 +477,7 @@ html, body {
   justify-content: center;
   gap: 40px;
   margin-top: 20px;
-  font-size: 12px;
+  font-size: var(--fs-camera-hint);
   color: var(--text-hint);
 }
 
@@ -493,7 +493,7 @@ html, body {
   border-radius: 3px;
   color: var(--text-muted);
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-camera-key);
   min-width: 28px;
   text-align: center;
 }
@@ -556,7 +556,7 @@ html, body {
 /* Loading text with animated dots */
 .cd-loading-text {
   margin-top: 24px;
-  font-size: 18px;
+  font-size: var(--fs-loading);
   color: var(--text-dim);
   letter-spacing: 1px;
 }
@@ -630,10 +630,10 @@ html, body {
   display: flex;
   flex-direction: column;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--fs-tracklist-body);
 }
 .cd-back-header {
-  font-size: 13px;
+  font-size: var(--fs-tracklist-header);
   color: var(--text-dim);
   margin-bottom: 10px;
   white-space: nowrap;
@@ -669,7 +669,7 @@ html, body {
 .cd-back-dur {
   color: var(--text-muted);
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--fs-tracklist-duration);
 }
 
 /* ── CD Arc Track Browser (matches softarc layout exactly) ── */
@@ -704,7 +704,7 @@ html, body {
 
 /* Name: allow 2-line wrapping */
 .cd-arc-item-name {
-  font-size: 0.875rem;
+  font-size: var(--fs-cd-item);
   color: var(--text-primary);
   font-weight: normal;
   display: -webkit-box;
@@ -716,7 +716,7 @@ html, body {
 }
 
 .cd-arc-item-name.selected {
-  font-size: 1.125rem;
+  font-size: var(--fs-cd-item-selected);
   font-weight: bold;
 }
 
@@ -726,14 +726,14 @@ html, body {
 
 /* Duration line under track name */
 .cd-arc-item-duration {
-  font-size: 0.75rem;
+  font-size: var(--fs-cd-item-sub);
   color: rgba(var(--text-primary-rgb), 0.4);
   margin-top: 2px;
 }
 
 /* Sublabel (artist on artwork items) */
 .cd-arc-item-sublabel {
-  font-size: 0.75rem;
+  font-size: var(--fs-cd-item-sub);
   color: rgba(var(--text-primary-rgb), 0.4);
   margin-top: 2px;
   overflow: hidden;
@@ -751,7 +751,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2rem;
+  font-size: var(--fs-cd-badge);
   font-weight: 300;
   color: rgba(var(--text-primary-rgb), 0.5);
   overflow: hidden;
@@ -771,7 +771,7 @@ html, body {
 .cd-arc-item-eject .cd-arc-item-badge {
   background: rgba(var(--fill-rgb), 0.03);
   color: rgba(var(--text-primary-rgb), 0.3);
-  font-size: 2.5rem;
+  font-size: var(--fs-cd-badge-eject);
 }
 
 /* Badge image (for artwork submenu item) */
@@ -790,7 +790,7 @@ html, body {
 
 /* Back item */
 .cd-arc-item-back .cd-arc-item-badge {
-  font-size: 1.5rem;
+  font-size: var(--fs-cd-badge-small);
   background: rgba(var(--fill-rgb), 0.03);
 }
 
@@ -831,7 +831,7 @@ html, body {
   transform: translateX(0);
 }
 #speaker-overlay .spk-title {
-  font-size: 0.9rem;
+  font-size: var(--fs-overlay-title);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -849,7 +849,7 @@ html, body {
   flex-direction: row;          /* dot (left) + content column (right) */
   align-items: center;
   gap: 14px;
-  font-size: 1.45rem;
+  font-size: var(--fs-overlay-row);
   line-height: 1.4;
   color: rgba(var(--text-primary-rgb), 0.4);   /* not in group */
   padding: 6px 12px 6px 0;
@@ -890,7 +890,7 @@ html, body {
 /* Instructions at the bottom of the speaker list */
 #speaker-overlay .spk-help {
   margin-top: 22px;
-  font-size: 0.68rem;
+  font-size: var(--fs-overlay-help);
   line-height: 1.9;
   letter-spacing: 0.08em;
   text-align: left;
@@ -953,7 +953,7 @@ html, body {
   transform: translateX(0);
 }
 #playing-context-menu .pcm-title {
-  font-size: 0.9rem;
+  font-size: var(--fs-overlay-title);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -967,7 +967,7 @@ html, body {
   gap: 8px;
 }
 #playing-context-menu .pcm-row {
-  font-size: 1.45rem;
+  font-size: var(--fs-overlay-row);
   line-height: 1.4;
   color: rgba(var(--text-primary-rgb), 0.4);
   padding: 6px 12px 6px 0;
@@ -983,7 +983,7 @@ html, body {
 }
 #playing-context-menu .pcm-help {
   margin-top: 22px;
-  font-size: 0.68rem;
+  font-size: var(--fs-overlay-help);
   line-height: 1.9;
   letter-spacing: 0.08em;
   text-align: left;
@@ -1016,7 +1016,7 @@ html, body {
   transition: transform 2s ease;
 }
 #screensaver-overlay .ss-time {
-  font-size: 9rem;
+  font-size: var(--fs-clock);
   font-weight: 200;
   letter-spacing: 0.04em;
   color: rgba(var(--text-primary-rgb), 0.85);
@@ -1024,14 +1024,14 @@ html, body {
 }
 #screensaver-overlay .ss-date {
   margin-top: 18px;
-  font-size: 1.4rem;
+  font-size: var(--fs-clock-date);
   letter-spacing: 0.1em;
   color: rgba(var(--text-primary-rgb), 0.35);
   text-transform: capitalize;
 }
 #screensaver-overlay .ss-wx {
   margin-top: 26px;
-  font-size: 1.6rem;
+  font-size: var(--fs-clock-weather);
   color: rgba(var(--text-primary-rgb), 0.55);
 }
 #screensaver-overlay .ss-wx-sym {
@@ -1053,19 +1053,19 @@ html, body {
 }
 #screensaver-overlay .ss-cover-name {
   margin-top: 22px;
-  font-size: 1.3rem;
+  font-size: var(--fs-screensaver-title);
   color: rgba(var(--text-primary-rgb), 0.75);
 }
 #screensaver-overlay .ss-cover-sub {
   margin-top: 6px;
-  font-size: 1rem;
+  font-size: var(--fs-screensaver-sub);
   color: rgba(var(--text-primary-rgb), 0.35);
 }
 #screensaver-overlay .ss-corner-clock {
   position: absolute;
   top: 28px;
   right: 40px;
-  font-size: 1.6rem;
+  font-size: var(--fs-corner-clock);
   font-weight: 300;
   color: rgba(var(--text-primary-rgb), 0.4);
 }
@@ -1100,7 +1100,7 @@ html, body {
   position: absolute;
   bottom: 80px;
   right: 60px;
-  font-size: 13px;
+  font-size: var(--fs-volume-device);
   font-weight: 300;
   color: rgba(var(--text-primary-rgb), 0.6);
   letter-spacing: 1px;
@@ -1111,7 +1111,7 @@ html, body {
   position: absolute;
   bottom: 58px;
   right: 60px;
-  font-size: 10px;
+  font-size: var(--fs-volume-hint);
   font-weight: 300;
   color: rgba(var(--text-primary-rgb), 0.3);
   letter-spacing: 1.5px;
@@ -1211,7 +1211,7 @@ html, body {
   transform: translate(-50%, -50%);
   text-align: center;
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: var(--fs-empty-state);
   font-weight: 300;
   line-height: 2;
 }
@@ -1224,12 +1224,12 @@ html, body {
   text-overflow: ellipsis;
   display: block;
   -webkit-line-clamp: unset;
-  font-size: 1.15rem;
+  font-size: var(--fs-control-item);
 }
 
 /* Larger selected label to match the original arc list */
 #join-arc-container .cd-arc-item-name.selected {
-  font-size: 1.7rem;
+  font-size: var(--fs-control-item-selected);
 }
 
 /* Left-aligned like the original: arc on the LEFT, text runs right
@@ -1302,7 +1302,7 @@ html, body {
 
 /* Group icon */
 .join-group-icon {
-  font-size: 0.65rem;
+  font-size: var(--fs-control-badge);
   color: rgba(var(--text-primary-rgb), 0.4);
   margin-left: 6px;
   vertical-align: middle;
@@ -1316,7 +1316,7 @@ html, body {
   transform: translate(-50%, -50%);
   text-align: center;
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: var(--fs-empty-state);
   font-weight: 300;
   line-height: 2;
 }
@@ -1330,11 +1330,11 @@ html, body {
   text-overflow: ellipsis;
   display: block;
   -webkit-line-clamp: unset;
-  font-size: 1.15rem;
+  font-size: var(--fs-control-item);
 }
 
 #lights-arc-container .cd-arc-item-name.selected {
-  font-size: 1.7rem;
+  font-size: var(--fs-control-item-selected);
 }
 
 #lights-arc-container .cd-arc-item {
@@ -1393,7 +1393,7 @@ html, body {
   transform: translate(-50%, -50%);
   text-align: center;
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: var(--fs-empty-state);
   font-weight: 300;
   line-height: 2;
 }
