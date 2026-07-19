@@ -382,7 +382,9 @@ window.LightsView = (() => {
         existingItems.forEach((element, index) => {
             const item = visibleItems[index];
             if (!item) return;
-            element.style.transform = `translate(${item.x}px, ${item.y}px)`;
+            // Shared render contract: translate-only row + wheel-rim trim
+            // (text-only rows: no depth-scale child). See ArcMath.applyRow.
+            ArcMath.applyRow(element, item);
 
             const nameEl = element.querySelector('.cd-arc-item-name');
             if (item.isSelected && !element.classList.contains('cd-arc-item-selected')) {
@@ -415,7 +417,6 @@ window.LightsView = (() => {
             if (item.isSelected) el.classList.add('cd-arc-item-selected');
             if (item.unavailable) el.classList.add('lights-item-unavailable');
             else if (!item.on) el.classList.add('lights-item-off');
-            el.style.transform = `translate(${item.x}px, ${item.y}px)`;
 
             const textEl = document.createElement('div');
             textEl.className = 'cd-arc-item-text';
@@ -451,6 +452,8 @@ window.LightsView = (() => {
             el.appendChild(badge);
 
             container.appendChild(el);
+            // After append: connected, so the rim trim can measure the row.
+            ArcMath.applyRow(el, item);
         }
     }
 

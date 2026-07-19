@@ -241,8 +241,9 @@ window.CDView = (() => {
             const item = visibleItems[index];
             if (!item) return;
 
-            // Update transform
-            element.style.transform = `translate(${item.x}px, ${item.y}px) scale(${item.scale})`;
+            // Shared render contract: translate-only row (scaling rows
+            // GPU-blurs the text), depth scale on the badge, wheel-rim trim.
+            ArcMath.applyRow(element, item, { scaleSelector: '.cd-arc-item-badge' });
 
             // Update selected state
             const nameEl = element.querySelector('.cd-arc-item-name');
@@ -296,7 +297,6 @@ window.CDView = (() => {
             if (item.type === 'action' && item.id === 'eject') el.classList.add('cd-arc-item-eject');
             if (item.type === 'back') el.classList.add('cd-arc-item-back');
             if (item.type === 'toggle' && item.toggleOn) el.classList.add('cd-arc-item-toggle-on');
-            el.style.transform = `translate(${item.x}px, ${item.y}px) scale(${item.scale})`;
 
             // Text wrapper (name + optional duration/sublabel)
             const textEl = document.createElement('div');
@@ -339,6 +339,8 @@ window.CDView = (() => {
             el.appendChild(badge);
 
             container.appendChild(el);
+            // After append: connected, so the rim trim can measure the row.
+            ArcMath.applyRow(el, item, { scaleSelector: '.cd-arc-item-badge' });
         }
     }
 

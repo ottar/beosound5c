@@ -433,7 +433,9 @@ window.JoinView = (() => {
         existingItems.forEach((element, index) => {
             const item = visibleItems[index];
             if (!item) return;
-            element.style.transform = `translate(${item.x}px, ${item.y}px)`;
+            // Shared render contract: translate-only row + wheel-rim trim
+            // (text-only rows: no depth-scale child). See ArcMath.applyRow.
+            ArcMath.applyRow(element, item);
 
             const nameEl = element.querySelector('.cd-arc-item-name');
             if (item.isSelected && !element.classList.contains('cd-arc-item-selected')) {
@@ -468,7 +470,6 @@ window.JoinView = (() => {
             el.dataset.itemId = item.id;
             if (item.isSelected) el.classList.add('cd-arc-item-selected');
             if (!item.hasContent) el.classList.add('join-no-content');
-            el.style.transform = `translate(${item.x}px, ${item.y}px)`;
 
             // Text wrapper
             const textEl = document.createElement('div');
@@ -535,6 +536,8 @@ window.JoinView = (() => {
             el.appendChild(badge);
 
             container.appendChild(el);
+            // After append: connected, so the rim trim can measure the row.
+            ArcMath.applyRow(el, item);
         }
     }
 

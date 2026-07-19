@@ -62,12 +62,20 @@ on-screen sizes. If the visual hierarchy between the selected and
 unselected rows looks off, tune the tokens — do not reintroduce row
 scaling.
 
-The CD view (`web/sources/cd/view.js`) deliberately kept its scale
-transform: it animates a large cover, not body text.
+## Shared render layer
+
+All four arc lists (softarc, CD, join, lights) now go through
+`ArcMath.applyRow(el, item, opts)` in `web/js/arc-utils.js` — the single
+place that enforces the contract above: translate-only row transform,
+depth scale only on the child named by `opts.scaleSelector` (softarc:
+`.item-image-wrap`, CD: `.cd-arc-item-badge`, join/lights: none — their
+emphasis is font-size only), and the right-trim against the physical
+wheel rim (`padding-right`, measured row box, 4px quantised). New arc
+views should call `applyRow`, never write `scale()` on a row.
 
 ## Deferred (recommended, not implemented)
 
 - Drive drill-down/breadcrumb animations with the Web Animations API
   instead of per-frame JS style writes.
-- Extract a shared render layer for the cd/join/lights arc views, which
-  still duplicate positioning logic.
+- Compute the rim trim per integer row slot instead of per frame, so
+  scrolling never reflows text.
