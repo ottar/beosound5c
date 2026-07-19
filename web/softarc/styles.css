@@ -3,7 +3,7 @@
 /* Regular */
 @font-face {
   font-family: 'BeoSupreme';
-  src: url('../assets/fonts/BeoSupreme-Regular.otf') format('opentype');
+  src: url('../assets/fonts/BeoSupremeTT-Regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -12,7 +12,7 @@
 /* Italic */
 @font-face {
   font-family: 'BeoSupreme';
-  src: url('../assets/fonts/BeoSupreme-Italic.otf') format('opentype');
+  src: url('../assets/fonts/BeoSupremeTT-Italic.ttf') format('truetype');
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -21,7 +21,7 @@
 /* Light */
 @font-face {
   font-family: 'BeoSupreme';
-  src: url('../assets/fonts/BeoSupreme-Light.otf') format('opentype');
+  src: url('../assets/fonts/BeoSupremeTT-Light.ttf') format('truetype');
   font-weight: 300;
   font-style: normal;
   font-display: swap;
@@ -30,7 +30,7 @@
 /* Light Italic */
 @font-face {
   font-family: 'BeoSupreme';
-  src: url('../assets/fonts/BeoSupreme-LightItalic.otf') format('opentype');
+  src: url('../assets/fonts/BeoSupremeTT-LightItalic.ttf') format('truetype');
   font-weight: 300;
   font-style: italic;
   font-display: swap;
@@ -39,7 +39,7 @@
 /* Medium */
 @font-face {
   font-family: 'BeoSupreme';
-  src: url('../assets/fonts/BeoSupreme-Medium.otf') format('opentype');
+  src: url('../assets/fonts/BeoSupremeTT-Medium.ttf') format('truetype');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -48,7 +48,7 @@
 /* Medium Italic */
 @font-face {
   font-family: 'BeoSupreme';
-  src: url('../assets/fonts/BeoSupreme-MediumItalic.otf') format('opentype');
+  src: url('../assets/fonts/BeoSupremeTT-MediumItalic.ttf') format('truetype');
   font-weight: 500;
   font-style: italic;
   font-display: swap;
@@ -57,7 +57,7 @@
 /* Bold */
 @font-face {
   font-family: 'BeoSupreme';
-  src: url('../assets/fonts/BeoSupreme-Bold.otf') format('opentype');
+  src: url('../assets/fonts/BeoSupremeTT-Bold.ttf') format('truetype');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
