@@ -22,7 +22,6 @@ const ArcMath = (() => {
             scaleFactor:          _sa.scaleFactor ?? 0.10,
             scaleFloor:           _sa.scaleFloor ?? 0.58,
             arcRadius:            _sa.arcRadius ?? 620,
-            anglePerRow:          _sa.anglePerRow ?? 0,
         };
     }
 
@@ -57,39 +56,19 @@ const ArcMath = (() => {
         // (continuous floats made every frame's string unique → a style
         // write per row per frame even at rest).
         const scale = Math.round(Math.max(scaleFloor, 1.0 - absPos * scaleFactor) * 100) / 100;
+        const y     = actualRelativePos * (baseItemSize * scale + padding);
+        // Horizontal position follows a true circle of radius arcRadius
+        // (like the original BeoSound 5 arc): items bow left at the centre
+        // and curve right toward the ends. Falls back to the old linear
+        // model when arcRadius is 0/unset (maxRadius × horizontalMultiplier).
+        const x = arcRadius > 0
+            ? baseXOffset + (arcRadius - Math.sqrt(Math.max(0, arcRadius * arcRadius - y * y)))
+            : baseXOffset + absPos * maxRadius * horizontalMult;
 
-        // Polar model, like the physical BeoSound 5: rows sit on spokes of a
-        // wheel whose hub is at (baseXOffset + arcRadius) right of the row
-        // anchor, i.e. roughly the physical wheel's hub off the screen's
-        // right edge. Each row is offset by a fixed *angle* around the hub
-        // and reports `rotation` so the renderer can lay the row along its
-        // spoke (transform-origin: left center) — that is what makes the
-        // list visually follow the wheel instead of merely bowing left.
-        // anglePerRow (degrees) sets the fan density; 0 → derive it so the
-        // row pitch matches the old linear model (baseItemSize + padding).
-        if (arcRadius > 0) {
-            const anglePerRow = opts.anglePerRow ?? c.anglePerRow;
-            const stepRad = anglePerRow > 0
-                ? anglePerRow * Math.PI / 180
-                : Math.asin(Math.min(0.5, (baseItemSize * 0.92 + padding) / arcRadius));
-            const theta = actualRelativePos * stepRad;   // signed, + below centre
-            const x = baseXOffset + arcRadius * (1 - Math.cos(theta));
-            const y = arcRadius * Math.sin(theta);
-            // CSS rotation (deg, clockwise-positive) pointing the row's text
-            // run at the hub: a row above centre tilts clockwise, below tilts
-            // counter-clockwise. Quantised like scale for stable strings.
-            const rotation = Math.round(-theta * 180 / Math.PI * 100) / 100;
-            // Whole-pixel positions: text at half-pixel offsets is smeared
-            // across two pixel rows by antialiasing. Motion masks the 1px
-            // stepping while scrolling; at rest rows sit on the pixel grid.
-            return { x: Math.round(x), y: Math.round(y), scale, opacity: 1, rotation };
-        }
-
-        // Legacy linear fallback (arcRadius 0/unset): vertical pitch with a
-        // gentle rightward drift, no rotation.
-        const y = actualRelativePos * (baseItemSize * scale + padding);
-        const x = baseXOffset + absPos * maxRadius * horizontalMult;
-        return { x: Math.round(x), y: Math.round(y), scale, opacity: 1, rotation: 0 };
+        // Whole-pixel positions: text rendered at a half-pixel offset gets
+        // smeared across two pixel rows by antialiasing. Motion masks the
+        // 1px stepping while scrolling; at rest rows sit on the pixel grid.
+        return { x: Math.round(x), y: Math.round(y), scale, opacity: 1 };
     }
 
     /**
@@ -99,7 +78,7 @@ const ArcMath = (() => {
      * @param {Array}  items        - Full item array.
      * @param {Object} [opts]       - Same as getItemPosition opts, plus:
      * @param {number} [opts.middleIndex] - Number of items shown above/below center.
-     * @returns {Array} Items with added { index, relativePosition, x, y, scale, opacity, rotation, isSelected }.
+     * @returns {Array} Items with added { index, relativePosition, x, y, scale, opacity, isSelected }.
      */
     function getVisibleItems(currentIndex, items, opts = {}) {
         const c = getConstants();
@@ -122,7 +101,6 @@ const ArcMath = (() => {
                 y: pos.y,
                 scale: pos.scale,
                 opacity: pos.opacity,
-                rotation: pos.rotation,
                 isSelected: Math.abs(actualRel) < 0.5,
             });
         }

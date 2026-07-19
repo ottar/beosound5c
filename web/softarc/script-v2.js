@@ -1379,8 +1379,7 @@ class ArcList {
             // Scale only the image wrapper, never the row: scaling the row
             // GPU-stretches the rasterised text (permanently fuzzy on the
             // outer rows). Text size hierarchy comes from CSS font-size.
-            // rotate() lays the row along its wheel spoke (see ArcMath).
-            const transform = `translate(${item.x}px, ${item.y}px) rotate(${item.rotation || 0}deg)`;
+            const transform = `translate(${item.x}px, ${item.y}px)`;
             if (el.style.transform !== transform) el.style.transform = transform;
             this._applyImageScale(el, item.scale);
             if (el.style.opacity !== '1') el.style.setProperty('opacity', '1', 'important');
@@ -1422,7 +1421,7 @@ class ArcList {
             if (!item) return;
 
             el.classList.remove('playlist-enter', 'track-exit');
-            const transform = `translate(${item.x}px, ${item.y}px) rotate(${item.rotation || 0}deg)`;
+            const transform = `translate(${item.x}px, ${item.y}px)`;
             if (el.style.transform !== transform) el.style.transform = transform;
             this._applyImageScale(el, item.scale);
             if (el.style.opacity !== '1') el.style.setProperty('opacity', '1', 'important');

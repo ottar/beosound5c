@@ -148,9 +148,6 @@ body {
        lagging ~75ms behind the wheel — read as ghosting/smear. Drill-down
        animations (.breadcrumb, .child-mode) declare their own transitions. */
     transition: none;
-    /* Rows are rotated onto their wheel spoke (see ArcMath); the pivot must
-       be the text start, which sits on the spoke circle. */
-    transform-origin: left center;
     pointer-events: none; /* Items are not clickable */
     width: 380px; /* Text truncates ~at the wheel's left edge */
     justify-content: flex-start; /* Left-aligned: the arc is on the LEFT, text runs right toward the wheel */

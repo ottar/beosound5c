@@ -107,18 +107,12 @@ const Constants = {
         // larger CSS font). Near-flat shrink (0.06/row, floor 0.84).
         scaleFactor: 0.06,
         scaleFloor: 0.84,
-        // Wheel-spoke geometry: rows sit on spokes of a circle of radius
-        // arcRadius whose hub lies (baseXOffset + arcRadius) right of the
-        // row anchor — i.e. at the physical wheel's hub, off the screen's
-        // right edge — and each row is ROTATED to lie along its spoke, so
-        // the list fans around the wheel like the original BeoSound 5.
-        // Larger arcRadius = flatter fan. maxRadius/horizontalMultiplier
-        // above are the legacy linear fallback used only when arcRadius is 0.
-        arcRadius: 620,
-        // Degrees between adjacent rows around the hub. 0 = derive from the
-        // row pitch (baseItemSize + padding) so list density stays put;
-        // set explicitly to tune the fan (bigger = airier, more tilt).
-        anglePerRow: 0
+        // Horizontal curve radius: rows' left edges lie on a circle of this
+        // radius so the list follows a smooth arc (concave-left, bowing out
+        // at centre) like the original, instead of a linear "V". Larger =
+        // gentler. maxRadius/horizontalMultiplier above are the legacy
+        // linear fallback used only when arcRadius is 0.
+        arcRadius: 620
     },
 
     // Placeholder artwork SVGs.
