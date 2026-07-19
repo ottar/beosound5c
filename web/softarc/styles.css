@@ -79,7 +79,11 @@ body {
     display: flex;
     align-items: center;
     gap: 1rem; /* Space between name and image */
-    transition: all 75ms ease-out; /* Smooth animations for all changes */
+    /* No transition on transform: the rAF loop writes translate() every
+       frame, and a CSS transition re-interpolating each write leaves rows
+       lagging ~75ms behind the wheel — read as ghosting/smear. Drill-down
+       animations (.breadcrumb, .child-mode) declare their own transitions. */
+    transition: none;
     pointer-events: none; /* Items are not clickable */
     width: 380px; /* Text truncates ~at the wheel's left edge */
     justify-content: flex-start; /* Left-aligned: the arc is on the LEFT, text runs right toward the wheel */
@@ -91,7 +95,7 @@ body {
     flex: 1; /* Take up available space */
     min-width: 0; /* Allow text to shrink */
     padding-right: 0; /* Remove padding since gap handles spacing */
-    transition: all 75ms ease-out;
+    transition: color 75ms ease-out; /* color only — size/weight morphs mid-scroll smear the text */
     /* Base font size and color for ALL items default 0.875 */
     font-size: var(--fs-arc-item) !important;
     color: var(--text-primary); /* Always full bright white */
@@ -136,7 +140,7 @@ body {
     position: relative;
     border-radius: 0.75rem;
     overflow: hidden;
-    transition: all 75ms ease-out;
+    transition: none;
 }
 
 /* White glow for actionable items at rest */
