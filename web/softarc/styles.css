@@ -192,9 +192,12 @@ body {
     color: rgba(var(--accent-rgb), 0.95) !important;
 }
 
-/* Unselected items - both playlists and tracks */
+/* Unselected items - both playlists and tracks.
+   Slightly dimmed vs the selected row: the old TFT's slow black→white
+   response makes full-white rows trail during scroll, and the softer
+   tone reads as hierarchy against the bold selected row. */
 .item-name.unselected {
-    color: var(--text-primary) !important; /* Always full bright white */
+    color: rgba(var(--text-primary-rgb), 0.85) !important;
     font-size: var(--fs-arc-item-unselected) !important;
     font-weight: normal;
 }
