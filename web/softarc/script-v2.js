@@ -1145,6 +1145,14 @@ class ArcList {
 
         this.lastScrollTime = Date.now();
 
+        // Ignore list-scroll while a hierarchy transition (drill/back) is
+        // in flight: currentIndex still advances toward targetIndex every
+        // frame regardless of isAnimating (only render() is gated), so
+        // scrolling here would silently move the selection — and fire
+        // checkForSelectionClick's click command — for rows the transition
+        // is about to replace. Left/right/Enter still reach handleButton().
+        if (this.isAnimating && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return;
+
         if (e.key === 'ArrowUp') {
             this.targetIndex = Math.max(0, this.targetIndex - this.SCROLL_STEP);
             this.setupSnapTimer();
@@ -1174,6 +1182,9 @@ class ArcList {
             }
             return;
         }
+        // Ignore wheel scroll while a hierarchy transition (drill/back) is
+        // in flight — see the matching guard in handleKeyPress for why.
+        if (this.isAnimating) return;
         const direction = data.direction;
         const speed = data.speed || 1;
         const speedMultiplier = Math.min(speed / 10, 5);
