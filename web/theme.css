@@ -17,6 +17,8 @@
  *                because they encode per-element emphasis, not palette.
  */
 
+@import url('fonts.css'); /* BeoSupreme @font-face — one copy, see file */
+
 :root {
   /* ── Page ────────────────────────────────────────────────────── */
   --page-bg: #000;

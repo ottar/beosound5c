@@ -1,0 +1,70 @@
+/* BeoSound 5c — brand font (BeoSupreme).
+ *
+ * Single declaration, imported once from theme.css so every document that
+ * pulls in theme.css (web/styles.css, web/softarc/styles.css and every
+ * softarc iframe through it, web/softarc/splash.css) shares one copy — the
+ * parent page and iframes fetch the same URL, so the browser HTTP cache
+ * dedupes the request instead of downloading each weight twice.
+ *
+ * font-display: block — this is a local kiosk (fonts served from
+ * beo-http on localhost), so the short block period never shows a
+ * fallback-font flash, and avoids the FOUT reflow `swap` would cause when
+ * the arc lists' ellipsis positions get recomputed against different font
+ * metrics mid-boot.
+ */
+
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-Italic.otf') format('opentype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-Light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-LightItalic.otf') format('opentype');
+  font-weight: 300;
+  font-style: italic;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-MediumItalic.otf') format('opentype');
+  font-weight: 500;
+  font-style: italic;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'BeoSupreme';
+  src: url('assets/fonts/BeoSupreme-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
