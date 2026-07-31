@@ -99,12 +99,9 @@ function laserPositionToAngle(position) {
  * @returns {number} Starting angle for first menu item
  */
 function getMenuStartAngle() {
-    // Top-anchored (matches MenuManager.getStartItemAngle). Screen-top =
-    // largest angle = index 0; pin it just below the playing overlay and
-    // grow downward, so the top slot stays put as the item count changes.
-    const { BOTTOM_OVERLAY_START, MENU_ITEMS, MENU_ANGLE_STEP } = LASER_MAPPING_CONFIG;
-    const topAngle = BOTTOM_OVERLAY_START - MENU_ANGLE_STEP / 2;
-    return topAngle - (MENU_ITEMS.length - 1) * MENU_ANGLE_STEP;
+    const { MENU_ITEMS, MENU_ANGLE_STEP } = LASER_MAPPING_CONFIG;
+    const totalSpan = MENU_ANGLE_STEP * (MENU_ITEMS.length - 1);
+    return 180 - totalSpan / 2;
 }
 
 /**

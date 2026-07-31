@@ -170,12 +170,12 @@ describe('resolveMenuSelection', () => {
 // --- getMenuStartAngle + getMenuItemAngle ---
 
 describe('menu angle geometry', () => {
-    it('top item (index 0) is pinned just below the playing overlay', () => {
-        // Screen-top = largest angle = index 0 (y = cy + r·sin). It sits at
-        // BOTTOM_OVERLAY_START - step/2, independent of item count.
-        const { BOTTOM_OVERLAY_START, MENU_ANGLE_STEP } = LASER_MAPPING_CONFIG;
-        const anchor = BOTTOM_OVERLAY_START - MENU_ANGLE_STEP / 2;
-        assert.equal(getMenuItemAngle(0), anchor);
+    it('menu is centered around 180 degrees', () => {
+        const items = LASER_MAPPING_CONFIG.MENU_ITEMS;
+        const step = LASER_MAPPING_CONFIG.MENU_ANGLE_STEP;
+        const start = getMenuStartAngle();
+        const center = start + step * (items.length - 1) / 2;
+        assert.equal(center, 180);
     });
 
     it('item angles are monotonically decreasing with increasing index', () => {
@@ -187,14 +187,16 @@ describe('menu angle geometry', () => {
         }
     });
 
-    it('items grow downward from the pinned top anchor', () => {
-        // Bottom-most item (highest index, smallest angle) sits
-        // step*(count-1) below the pinned top item (index 0).
-        const { BOTTOM_OVERLAY_START, MENU_ANGLE_STEP, MENU_ITEMS } = LASER_MAPPING_CONFIG;
-        const top = BOTTOM_OVERLAY_START - MENU_ANGLE_STEP / 2;
-        const bottom = getMenuItemAngle(MENU_ITEMS.length - 1);
-        assert.equal(bottom, top - MENU_ANGLE_STEP * (MENU_ITEMS.length - 1));
-        assert.ok(bottom < getMenuItemAngle(0));
+    it('first and last item are equidistant from 180', () => {
+        const items = LASER_MAPPING_CONFIG.MENU_ITEMS;
+        const first = getMenuItemAngle(0);
+        const last = getMenuItemAngle(items.length - 1);
+        const distFirst = Math.abs(first - 180);
+        const distLast = Math.abs(last - 180);
+        assert.ok(
+            Math.abs(distFirst - distLast) < 0.01,
+            `First item ${first} and last item ${last} not equidistant from 180`
+        );
     });
 
     it('consecutive items are exactly MENU_ANGLE_STEP apart', () => {
