@@ -1,0 +1,42 @@
+[Unit]
+Description=BeoSound5c WPE WebKit UI kiosk (X-free, cog on KMS)
+After=network.target beo-http.service beo-router.service
+Wants=network.target beo-http.service beo-router.service
+Requires=beo-http.service
+# Mutually exclusive with the Chromium/X kiosk — both want DRM master, and
+# whichever loses just renders nothing.  Enabling one must disable the other.
+Conflicts=beo-ui.service
+# Rate-limit restarts.  These belong in [Unit] — systemd ignores them under
+# [Service] (as it silently does for beo-ui.service).
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+# Root is required: cog must become DRM master to modeset the panel.  As a
+# plain user it cannot claim the VT ("Could not set VT mode ... Operation not
+# permitted") and nothing is drawn.
+User=root
+Group=root
+WorkingDirectory=__HOME__/beosound5c/services
+ExecStart=__HOME__/beosound5c/services/ui-wpe.sh
+# Own a VT so cog has a console to take over, and leave it in a sane state on
+# exit (otherwise the tty keeps the graphics/raw-keyboard mode cog set and the
+# console is unusable after a stop).
+TTYPath=/dev/tty7
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+# The launcher forwards SIGTERM to the browser and exits 0; give cog a moment
+# to release DRM master before systemd escalates to SIGKILL, or the next start
+# can find the display still busy.
+KillMode=mixed
+TimeoutStopSec=10
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

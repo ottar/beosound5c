@@ -27,6 +27,9 @@ ALL_SERVICES=(
     "beo-source-music-assistant.service"
     "beo-homeassistant.service"
     "beo-ui.service"
+    # X-free WPE WebKit kiosk — installed but NOT enabled; it Conflicts with
+    # beo-ui.service, so exactly one of the two may be enabled at a time.
+    "beo-ui-wpe.service"
     "beo-notify-failure@.service"
     "beo-health.service"
     "beo-health.timer"
@@ -82,6 +85,7 @@ SERVICE_DESC["beo-source-radio.service"]="Radio Source (Port 8779)"
 SERVICE_DESC["beo-source-music-assistant.service"]="Music Assistant Source (Port 8780)"
 SERVICE_DESC["beo-homeassistant.service"]="Home Assistant Bridge (Port 8781)"
 SERVICE_DESC["beo-ui.service"]="Chromium UI Kiosk"
+SERVICE_DESC["beo-ui-wpe.service"]="WPE WebKit UI Kiosk (X-free)"
 
 # Optional sources: menu_key|service|emoji|label
 # Used by install-services.sh to start/skip based on config.json menu

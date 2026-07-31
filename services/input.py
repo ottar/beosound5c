@@ -2,6 +2,7 @@
 import asyncio, threading, json, time, sys
 import re
 import hid, websockets
+import socket
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -131,30 +132,86 @@ def set_led(mode: str):
         state_byte1 |= 0x10
     bs5_send_cmd(state_byte1)
 
-# Single worker so on/off xrandr calls can't reorder; running them off
+# Single worker so on/off screen calls can't reorder; running them off
 # the caller's thread keeps a slow HDMI mode-set (up to the 2s timeout)
 # from freezing the event loop that serves the hardware-event WebSocket.
-_xrandr_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="xrandr")
+_xrandr_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="screen")
+
+
+def _x_server_present():
+    """True when an X server is actually accepting connections — i.e. the
+    Chromium/X kiosk (ui.sh) is the active kiosk.
+
+    The WPE kiosk (ui-wpe.sh) runs on KMS with no X, so xrandr is neither
+    available nor meaningful there.  We *connect* to the socket rather than
+    just stat it: /tmp/.X11-unix/X0 is routinely left behind when Xorg dies,
+    and a stale path would send every screen on/off through xrandr on a
+    machine that has no X.  Detected per call rather than cached so that
+    switching kiosks doesn't require restarting beo-input.
+    """
+    sock = None
+    try:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.settimeout(0.2)
+        sock.connect("/tmp/.X11-unix/X0")
+        return True
+    except OSError:
+        return False
+    finally:
+        if sock is not None:
+            try:
+                sock.close()
+            except OSError:
+                pass
+
 
 def _run_xrandr(on: bool):
-    """Control screen using xrandr (Linux only, skip on Mac)."""
+    """Control the screen, picking the mechanism the running kiosk needs.
+
+    X kiosk (Chromium)   → xrandr --output HDMI-1 --mode/--off
+    KMS kiosk (WPE/cage) → vcgencmd display_power 0/1
+
+    Kept under the original name because set_backlight() submits it to the
+    serializing pool above.  Silently no-ops when neither tool applies (e.g.
+    a Mac dev host), matching the previous behaviour.
+    """
+    if _x_server_present():
+        try:
+            env = os.environ.copy()
+            env["DISPLAY"] = ":0"
+            subprocess.run(
+                ["xrandr", "--output", "HDMI-1"] +
+                (["--mode", "1024x768", "--rate", "60"] if on else ["--off"]),
+                env=env,
+                stderr=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                check=False,
+                timeout=2
+            )
+            return
+        except FileNotFoundError:
+            # xrandr not available (e.g., on macOS) - fall through to vcgencmd
+            pass
+        except Exception as e:
+            logger.warning("xrandr failed: %s", e)
+            return
+
+    # No X (WPE kiosk) — drive the HDMI output directly.  vcgencmd is the
+    # Pi's own interface and needs no DRM master, so it works while cog
+    # holds the display.
     try:
-        env = os.environ.copy()
-        env["DISPLAY"] = ":0"
         subprocess.run(
-            ["xrandr", "--output", "HDMI-1"] +
-            (["--mode", "1024x768", "--rate", "60"] if on else ["--off"]),
-            env=env,
+            ["vcgencmd", "display_power", "1" if on else "0"],
             stderr=subprocess.PIPE,
             stdout=subprocess.PIPE,
             check=False,
             timeout=2
         )
     except FileNotFoundError:
-        # xrandr not available (e.g., on macOS) - skip screen control
+        # Neither xrandr nor vcgencmd (non-Pi dev host) — skip screen control
         pass
     except Exception as e:
-        logger.warning("xrandr failed: %s", e)
+        logger.warning("vcgencmd display_power failed: %s", e)
 
 def set_backlight(on: bool):
     """Turn backlight bit on/off."""
