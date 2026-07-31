@@ -127,27 +127,11 @@ class MenuManager {
                         await this.loadSourceScript(item.preset);
                     }
                     const preset = window.SourcePresets?.[item.preset];
-                    if (preset?.submenu || preset?.categories?.length) {
-                        // Submenu-mode root entry (MA's single MUSIC item):
-                        // laser-selecting it swaps the left menu to its items
-                        // (see enterSubmenu). Views registered up front so
-                        // the routes work as soon as the submenu opens.
-                        if (preset.submenu) {
-                            for (const cat of preset.submenu.items) {
-                                this.views[cat.path] = cat.view || preset.view;
-                                window.IframeMessenger?.registerIframe(cat.path, preset.view.preloadId);
-                            }
-                            newItems.push({
-                                title: preset.submenu.title,
-                                path: preset.submenu.path,
-                                dynamic: true,
-                                submenuItems: preset.submenu.items,
-                            });
-                        }
+                    if (preset?.categories?.length) {
                         // Source exposes its browse categories as separate
                         // left-menu views (MA: DISCOVER/ARTISTS/ALBUMS/…), all
                         // sharing the one preloaded iframe.
-                        for (const cat of preset.categories || []) {
+                        for (const cat of preset.categories) {
                             newItems.push({ title: cat.title, path: cat.path, dynamic: true });
                             this.views[cat.path] = cat.view || preset.view;
                             window.IframeMessenger?.registerIframe(cat.path, preset.view.preloadId);
@@ -166,7 +150,6 @@ class MenuManager {
                 }
             }
             this.menuItems = newItems;
-            this._rootMenuItems = null;   // a menu rebuild always exits any open submenu
 
             // Sync to laser position mapper
             if (window.LaserPositionMapper?.updateMenuItems) {
@@ -411,112 +394,6 @@ class MenuManager {
         });
     }
 
-    // ── Submenu (single MUSIC entry swaps the left menu) ──
-
-    /** Laser landed on `path` — swap or restore the menu if it's a submenu
-     *  trigger / the BACK entry. Returns true when the menu changed (the
-     *  caller must then skip view navigation for this event). */
-    handleMenuTrigger(path) {
-        if (path === '__submenu_back') return this.exitSubmenu();
-        const item = this.menuItems.find(m => m.path === path);
-        if (item?.submenuItems?.length) return this.enterSubmenu(item);
-        return false;
-    }
-
-    enterSubmenu(item) {
-        if (this._rootMenuItems) return false;   // already inside one
-        this._rootMenuItems = this.menuItems;
-        this.menuItems = [
-            { title: '‹ BACK', path: '__submenu_back' },
-            ...item.submenuItems.map(c => ({ title: c.title, path: c.path, dynamic: true })),
-        ];
-        this._armSwapGuard();
-        window.LaserPositionMapper?.updateMenuItems?.(this.menuItems);
-        this.renderMenuItems();
-        console.log(`[MENU] Entered submenu: ${item.title}`);
-        return true;
-    }
-
-    exitSubmenu() {
-        if (!this._rootMenuItems) return false;
-        this.menuItems = this._rootMenuItems;
-        this._rootMenuItems = null;
-        this._armSwapGuard();
-        window.LaserPositionMapper?.updateMenuItems?.(this.menuItems);
-        this.renderMenuItems();
-        console.log('[MENU] Exited submenu');
-        return true;
-    }
-
-    // Swapping the menu changes every item's angle, so whatever slides in
-    // under the stationary laser must not activate — with the root's MUSIC
-    // and the submenu's '‹ BACK' at overlapping angles that instantly
-    // re-toggled the swap, trapping the user (enter↔exit oscillation).
-    _armSwapGuard() {
-        this._swapGuardArmed = true;
-        this._swapGuardPath = null;
-        this._cancelTriggerHover();
-    }
-
-    // ── Dwell-to-activate for swap triggers ──
-    //
-    // Landing-activation is right for view navigation (cheap, transient)
-    // but wrong for menu swaps: the pointer inevitably CROSSES the MUSIC
-    // slot while traversing the root list, and a crossing must not swap
-    // the menu. Triggers therefore fire only after the pointer RESTS on
-    // them for TRIGGER_DWELL_MS. Timer-based, not event-based: the laser
-    // stream goes silent when the hand is still, so the dwell must
-    // complete without further events.
-    TRIGGER_DWELL_MS = 400;
-
-    _cancelTriggerHover() {
-        if (this._hoverTimer) { clearTimeout(this._hoverTimer); this._hoverTimer = null; }
-        this._hoverPath = null;
-    }
-
-    /** Called per wheel/laser event with the resolved menu path. Returns
-     *  true when the path is a swap trigger (MUSIC / '‹ BACK') — the
-     *  caller must then skip navigation; the swap itself fires from the
-     *  dwell timer once the pointer has rested on it. */
-    updateTriggerHover(path) {
-        const item = this.menuItems.find(m => m.path === path);
-        const isTrigger = path === '__submenu_back' || !!item?.submenuItems?.length;
-        if (!isTrigger) {
-            this._cancelTriggerHover();
-            return false;
-        }
-        if (this._hoverPath !== path) {
-            this._cancelTriggerHover();
-            this._hoverPath = path;
-            this._hoverTimer = setTimeout(() => {
-                this._hoverTimer = null;
-                const p = this._hoverPath;
-                this._hoverPath = null;
-                if (p && this.handleMenuTrigger(p)) {
-                    window.uiStore?.sendClickCommand?.();
-                }
-            }, this.TRIGGER_DWELL_MS);
-        }
-        return true;
-    }
-
-    /** Called per wheel/laser event with the resolved menu path. Returns
-     *  true while the selection under the pointer must be ignored: the
-     *  first event after a swap adopts that item as "guarded", and it stays
-     *  guarded until the pointer moves to a different item. */
-    consumeSwapGuard(path) {
-        if (this._swapGuardArmed) {
-            this._swapGuardArmed = false;
-            this._swapGuardPath = path;
-            return true;
-        }
-        if (this._swapGuardPath) {
-            if (path === this._swapGuardPath) return true;   // still resting on it
-            this._swapGuardPath = null;                      // moved away — disarm
-        }
-        return false;
-    }
-
     renderMenuItems() {
         const menuContainer = document.getElementById('menuItems');
         if (!menuContainer) return;
@@ -583,9 +460,7 @@ class MenuManager {
 
         const afterIndex = this.menuItems.findIndex(m => m.path === afterPath);
         const insertAt = afterIndex !== -1 ? afterIndex + 1 : this.menuItems.length;
-        const entry = { title: item.title, path: item.path, dynamic: true };
-        if (item.submenuItems) entry.submenuItems = item.submenuItems;
-        this.menuItems.splice(insertAt, 0, entry);
+        this.menuItems.splice(insertAt, 0, { title: item.title, path: item.path, dynamic: true });
 
         if (viewDef) {
             this.views[item.path] = viewDef;
