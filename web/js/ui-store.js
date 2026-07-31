@@ -46,6 +46,7 @@ class UIStore {
         this.wheelPointerAngle = 180;
         this.topWheelPosition = 0;
         this.laserPosition = window.Constants?.laser?.defaultPosition || 93;
+        this._laserOffScreen = false;
 
         // ── Debug ──
         this.debugEnabled = true;
@@ -185,6 +186,43 @@ class UIStore {
             console.error('[UI] Laser position system required but not available');
             return;
         }
+
+        // Laser physically past the calibrated top of its range (screen-top
+        // is the largest angle — see menu-manager.js) = the dot has left the
+        // screen entirely, not just resting in the PLAYING overlay zone.
+        // Toggle Home/Music instead of the usual overlay preview. Gated on
+        // the RAW position (input.py broadcasts it unclamped; the mapper
+        // below clamps to maxPosition) so it fires once on the crossing and
+        // stays toggled — no re-trigger — for as long as the laser stays
+        // off-screen; normal overlay/menu handling resumes once it returns.
+        const maxLaserPos = window.Constants?.laser?.maxPosition ?? 123;
+        const laserOffScreen = this.laserPosition > maxLaserPos;
+        if (laserOffScreen && this.menu._musicSubmenu) {
+            if (!this._laserOffScreen) {
+                // Snap any enlarged (immersive) artwork back with NO transition
+                // — the base `.media-view-artwork { transition: all }` rule
+                // would otherwise animate the shrink and leave it lingering
+                // behind the menu after the toggle.
+                const art = document.querySelector('#now-playing .media-view-artwork');
+                if (art) { art.style.transition = 'none'; art.style.transform = 'none'; }
+
+                // Navigate off PLAYING first so immersive-mode does an instant
+                // exit (via bs5c:view-change) and the now-playing view is torn
+                // down — land on the toggle's neutral HOME/MUSIC preview.
+                this.view.navigateToView(MenuManager.TOGGLE_PATH);
+                this.menu._currentRoute = this.view.currentRoute;
+
+                this.menu.toggleMusicMenu();
+                this.sendClickCommand();
+                this.view.setMenuVisible(true);
+            }
+            this._laserOffScreen = true;
+            this.updatePointer();
+            this.topWheelPosition = 0;
+            document.dispatchEvent(new CustomEvent('bs5c:wheel-change'));
+            return;
+        }
+        this._laserOffScreen = false;
 
         const result = window.LaserPositionMapper.resolveMenuSelection(this.laserPosition);
 

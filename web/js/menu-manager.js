@@ -279,9 +279,48 @@ class MenuManager {
                 iframe.id = id;
                 iframe.src = src;
                 iframe.style.cssText = 'width:1024px;height:768px;border:none;';
+                this._guardSourceIframe(iframe, src);
                 preloadContainer.appendChild(iframe);
                 console.log(`[PRELOAD] Loading ${src}`);
             }
+        });
+    }
+
+    /** Self-heal a same-origin source iframe that lands on Chromium's error
+     *  page. A transient beo-http blip during boot / a beo-ui restart leaves
+     *  the preloaded arc-list iframe stuck on chrome-error://chromewebdata
+     *  (unreachableUrl = the real page) with no built-in recovery, so browse
+     *  views (e.g. Music Assistant artists/albums) appear "crashed" until the
+     *  whole kiosk is reloaded. On each load we check whether the same-origin
+     *  document is readable; if not, reload the original src with backoff.
+     *  Cross-origin (external http/https webpage) srcs are skipped — their
+     *  documents are legitimately unreadable and must not be touched. */
+    _guardSourceIframe(iframe, src) {
+        if (/^https?:\/\//i.test(src)) return;  // external webpage view — cross-origin by design
+        const MAX_RETRIES = 5;
+        let attempts = 0;
+        iframe.addEventListener('load', () => {
+            // Ignore the interim about:blank step of our own retry sequence.
+            let href = null;
+            try { href = iframe.contentWindow.location.href; } catch (e) { href = null; }
+            if (href === 'about:blank') return;
+
+            let ok = false;
+            try { ok = !!(iframe.contentDocument && iframe.contentDocument.body); }
+            catch (e) { ok = false; }  // reading throws for the chrome-error page (cross-origin)
+            if (ok) { attempts = 0; return; }
+
+            if (attempts >= MAX_RETRIES) {
+                console.error(`[PRELOAD] ${src} still failing after ${MAX_RETRIES} retries — giving up`);
+                return;
+            }
+            attempts++;
+            const delay = Math.min(2000, 250 * attempts);
+            console.warn(`[PRELOAD] ${src} load failed (chrome-error) — retry ${attempts}/${MAX_RETRIES} in ${delay}ms`);
+            setTimeout(() => {
+                iframe.src = 'about:blank';
+                setTimeout(() => { iframe.src = src; }, 30);
+            }, delay);
         });
     }
 
@@ -300,6 +339,7 @@ class MenuManager {
         iframe.id = id;
         iframe.src = src;
         iframe.style.cssText = 'width:1024px;height:768px;border:none;';
+        this._guardSourceIframe(iframe, src);
         preloadContainer.appendChild(iframe);
         console.log(`[PRELOAD] Loading source iframe: ${src}`);
     }
