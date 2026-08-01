@@ -29,6 +29,8 @@ DEFAULT_SOURCE_HANDLES = {
               "up", "down"} | _DIGITS,
     "music_assistant": {"play", "pause", "next", "prev", "stop", "go", "left",
                         "right", "up", "down"} | _DIGITS,
+    "beets": {"play", "pause", "next", "prev", "stop", "go", "left", "right",
+              "up", "down"},
 }
 
 # Known source ports — used on startup to probe running sources
@@ -42,6 +44,7 @@ DEFAULT_SOURCE_PORTS = {
     "plex": 8778,
     "radio": 8779,
     "music_assistant": 8780,
+    "beets": 8782,
     "join": 8766,
 }
 

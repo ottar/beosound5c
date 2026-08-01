@@ -15,12 +15,23 @@ add features, tests, or polish for the other backends, and don't let them
 constrain MA-focused designs. The live device runs `player.type=music_assistant`
 with the `music_assistant` volume adapter.
 
+**Exception — the `beets` source.** It is a deliberate second first-class local
+source: it browses a beets library and plays it through MPD, owning its own
+output rather than going via the player service on :8766, so MA stays the
+configured player. Treat it as in scope. Its audio goes PipeWire → sound card
+(→ PC2 → PowerLink/MasterLink on a PowerLink device), or as an mp3 stream
+pushed to a BeoPlay speaker as a DLNA queue item.
+
 ## Layout
 
 - `services/` — Python microservices, one per unit (`beo-*.service`), each on a
   fixed port. Key ones for MA:
   - `players/music_assistant_player.py` (beo-player-music-assistant, :8766) —
     playback, speaker grouping, target selection, group-aware volume.
+  - `sources/beets/` (beo-source-beets, :8782) — beets library browse +
+    MPD playback (`beo-mpd.service`, :6600). `beets_library.py` reads
+    `library.db` read-only, `beets_mpd.py` is the MPD protocol client,
+    `beets_output.py` switches between local and BeoPlay output.
   - `sources/music_assistant/service.py` (beo-source-music-assistant, :8780) —
     library + Discover browse.
   - `router.py` (beo-router, :8770) — event routing, volume adapter, menu.

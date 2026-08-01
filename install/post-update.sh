@@ -126,6 +126,61 @@ if [ -f "$TONE_SRC" ]; then
     fi
 fi
 
+# ── 3b. MPD config for the beets source ──────────────────────────────────────
+# Rendered from the template with the paths the beets source is configured
+# with, so MPD's music_directory always matches beets' `directory:`.  Only
+# written when the beets source is actually enabled in the menu.
+MPD_TMPL="$BASE_DIR/install/configs/mpd.conf.template"
+MPD_DEST="/etc/beosound5c/mpd.conf"
+CONFIG_JSON="/etc/beosound5c/config.json"
+if [ -f "$MPD_TMPL" ] && [ -f "$CONFIG_JSON" ] && grep -q '"BEETS"' "$CONFIG_JSON"; then
+    # Resolve music/playlist dirs: explicit config wins, else derive from
+    # library.db (the same rule the service itself applies).
+    MPD_VARS=$(sudo -u "$SERVICE_USER" python3 - "$CONFIG_JSON" <<'PYEOF'
+import json, os, sqlite3, sys
+cfg = json.load(open(sys.argv[1])).get("beets", {}) or {}
+db = os.path.expanduser(cfg.get("library_db") or "~/.config/beets/library.db")
+music = cfg.get("music_dir") or ""
+if not music and os.path.isfile(db):
+    try:
+        c = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        dirs = [os.path.dirname(os.fsdecode(r[0]))
+                for r in c.execute("SELECT path FROM items LIMIT 500") if r[0]]
+        c.close()
+        if dirs:
+            music = os.path.commonpath(dirs) if len(dirs) > 1 else dirs[0]
+    except Exception:
+        pass
+target = cfg.get("pipewire_target") or ""
+print(music)
+print(cfg.get("playlist_dir") or os.path.join(os.path.dirname(db), "playlists"))
+print(f'    target    "{target}"' if target else "")
+PYEOF
+)
+    MUSIC_DIR=$(sed -n '1p' <<< "$MPD_VARS")
+    PLAYLIST_DIR=$(sed -n '2p' <<< "$MPD_VARS")
+    PW_TARGET=$(sed -n '3p' <<< "$MPD_VARS")
+    if [ -n "$MUSIC_DIR" ]; then
+        mkdir -p "$PLAYLIST_DIR" 2>/dev/null || true
+        install -d -o "$SERVICE_USER" -g "$SERVICE_USER" /var/lib/beo-mpd
+        TMP_MPD=$(mktemp)
+        sed -e "s|__MUSIC_DIR__|$MUSIC_DIR|g" \
+            -e "s|__PLAYLIST_DIR__|$PLAYLIST_DIR|g" \
+            -e "s|__PIPEWIRE_TARGET__|$PW_TARGET|g" \
+            "$MPD_TMPL" > "$TMP_MPD"
+        if ! cmp -s "$TMP_MPD" "$MPD_DEST"; then
+            install -m 0644 -o "$SERVICE_USER" -g "$SERVICE_USER" "$TMP_MPD" "$MPD_DEST"
+            log "Installed $MPD_DEST (music_directory=$MUSIC_DIR)"
+            systemctl try-restart beo-mpd.service 2>/dev/null || true
+        else
+            log "mpd.conf already up to date"
+        fi
+        rm -f "$TMP_MPD"
+    else
+        log "WARNING: beets enabled but no music_dir resolved — mpd.conf not written"
+    fi
+fi
+
 # ── 4. daemon-reload (picks up any service file changes from step 1) ─────────
 systemctl daemon-reload
 log "daemon-reload done"

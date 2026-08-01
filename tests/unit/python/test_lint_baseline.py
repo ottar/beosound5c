@@ -91,6 +91,7 @@ SYS_PATH_INSERT_BASELINE: dict[str, int] = {
     "sources/spotify/service.py": 2,
     "sources/spotify/spotify_auth.py": 1,
     "sources/usb/service.py": 2,
+    "sources/beets/service.py": 1,
     "sources/plex/fetch.py": 1,
     "sources/plex/service.py": 2,
     "sources/plex/plex_auth.py": 2,

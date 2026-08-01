@@ -25,6 +25,11 @@ ALL_SERVICES=(
     "beo-source-news.service"
     "beo-source-radio.service"
     "beo-source-music-assistant.service"
+    "beo-source-beets.service"
+    # Playback engine for the beets source — not a "player" in the
+    # beo-player-* sense (it never binds :8766), so it is started and stopped
+    # alongside beo-source-beets rather than by the player reconcile.
+    "beo-mpd.service"
     "beo-homeassistant.service"
     "beo-ui.service"
     # X-free WPE WebKit kiosk — installed but NOT enabled; it Conflicts with
@@ -57,6 +62,7 @@ STATUS_SERVICES=(
     "beo-source-news.service"
     "beo-source-radio.service"
     "beo-source-music-assistant.service"
+    "beo-source-beets.service"
     "beo-homeassistant.service"
     "beo-ui.service"
 )
@@ -83,6 +89,8 @@ SERVICE_DESC["beo-source-plex.service"]="Plex Source (Port 8778)"
 SERVICE_DESC["beo-source-news.service"]="News Source (Port 8776)"
 SERVICE_DESC["beo-source-radio.service"]="Radio Source (Port 8779)"
 SERVICE_DESC["beo-source-music-assistant.service"]="Music Assistant Source (Port 8780)"
+SERVICE_DESC["beo-source-beets.service"]="Beets Library Source (Port 8782)"
+SERVICE_DESC["beo-mpd.service"]="MPD (beets playback engine, Port 6600)"
 SERVICE_DESC["beo-homeassistant.service"]="Home Assistant Bridge (Port 8781)"
 SERVICE_DESC["beo-ui.service"]="Chromium UI Kiosk"
 SERVICE_DESC["beo-ui-wpe.service"]="WPE WebKit UI Kiosk (X-free)"
@@ -99,5 +107,6 @@ OPTIONAL_SOURCES=(
     "NEWS|beo-source-news.service|📰|News source"
     "RADIO|beo-source-radio.service|📻|Radio Browser source"
     "MUSIC|beo-source-music-assistant.service|🎶|Music Assistant source"
+    "BEETS|beo-source-beets.service|🎼|Beets library source"
     "LYS|beo-homeassistant.service|💡|Home Assistant bridge"
 )

@@ -34,6 +34,7 @@ SOURCE_MODULES = [
     "sources.usb.service",
     "sources.radio.service",
     "sources.music_assistant.service",
+    "sources.beets.service",
     "sources.news",
     # sources.cd requires pyudev (Linux-only) — skipped conditionally below.
 ]

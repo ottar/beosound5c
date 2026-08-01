@@ -383,6 +383,16 @@ const CFG_SOURCE_DEFS = [
     { key: 'USB', label: 'USB', fields: [
         { fid: 'ir_source', label: 'IR trigger', path: ['usb','source'], isIr: true, optional: true },
     ]},
+    { key: 'BEETS', label: 'Beets',
+      hint: 'Browses a beets library and plays it through MPD (beo-mpd). music_dir must match both beets\' <code>directory:</code> and MPD\'s <code>music_directory</code>, or browsing works but playback is silent.',
+      fields: [
+        { fid: 'ir_source', label: 'IR trigger', path: ['beets','source'], isIr: true, optional: true },
+        { fid: 'library_db', label: 'library.db', path: ['beets','library_db'], placeholder: '~/.config/beets/library.db' },
+        { fid: 'music_dir', label: 'Music directory', path: ['beets','music_dir'], optional: true, placeholder: 'derived from library.db if empty' },
+        { fid: 'playlist_dir', label: 'Playlist directory', path: ['beets','playlist_dir'], optional: true, placeholder: '~/.config/beets/playlists' },
+        { fid: 'beoplay_ip', label: 'BeoPlay IP', path: ['beets','beoplay_ip'], optional: true, placeholder: 'For the "BeoPlay" output' },
+        { fid: 'beoplay_name', label: 'BeoPlay name', path: ['beets','beoplay_name'], optional: true, placeholder: 'Beosound Stage' },
+    ]},
     { key: 'NEWS', label: 'News', fields: [
         { fid: 'guardian_api_key', label: 'Guardian API key', path: ['news','guardian_api_key'], placeholder: 'From theguardian.com/developer' },
     ]},
@@ -429,7 +439,7 @@ const BALANCE_EXCLUDED_TYPES = ['sonos', 'bluesound', 'beoplay', 'music_assistan
 const CFG_SOURCE_VIEWS = {
     'PLAYING':'playing','JOIN':'join','SPOTIFY':'spotify','TIDAL':'tidal',
     'APPLE MUSIC':'apple_music','PLEX':'plex','RADIO':'radio','CD':'cd',
-    'USB':'usb','NEWS':'news','MUSIC':'music_assistant',
+    'USB':'usb','NEWS':'news','MUSIC':'music_assistant','BEETS':'beets',
     'SCENES':'scenes','SYSTEM':'system','SHOWING':'showing',
 };
 

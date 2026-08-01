@@ -46,6 +46,9 @@ const AppConfig = {
     // Music Assistant source
     musicAssistantServiceUrl: 'http://localhost:8780',
 
+    // Beets library source (plays via MPD)
+    beetsServiceUrl: 'http://localhost:8782',
+
     // Home Assistant bridge (beo-homeassistant)
     haServiceUrl: 'http://localhost:8781',
 

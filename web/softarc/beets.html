@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beets - Beosound 5c</title>
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/x-icon" href="../assets/favicons/favicon.ico">
+    <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicons/favicon-16x16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicons/favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../assets/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="../assets/favicons/android-chrome-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="../assets/favicons/android-chrome-512x512.png">
+    <link rel="manifest" href="../assets/favicons/site.webmanifest">
+    <meta name="theme-color" content="#000000">
+
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="../assets/phosphor/phosphor.css">
+</head>
+<body>
+    <div id="app">
+        <div class="counter">
+            <div id="counter-path"></div>
+            <span id="current-item">1</span> / <span id="total-items">0</span>
+        </div>
+        <div class="hierarchy-depth-1" id="hierarchy-background"></div>
+        <div class="arc-container" id="arc-container"></div>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/arc-utils.js"></script>
+    <script src="../js/emulator-bridge.js"></script>
+    <script src="script-v2.js"></script>
+    <script>
+        const BEETS_URL = (typeof AppConfig !== 'undefined' && AppConfig.beetsServiceUrl)
+            ? AppConfig.beetsServiceUrl
+            : 'http://localhost:8782';
+
+        async function fetchBrowse(path) {
+            const resp = await fetch(`${BEETS_URL}/browse?path=${encodeURIComponent(path)}`);
+            if (!resp.ok) throw new Error(`Browse failed: ${resp.status}`);
+            return resp.json();
+        }
+
+        /** Map beets browse items to ArcList items. */
+        function mapBeetsItem(item) {
+            const mapped = {
+                id: item.path || item.id || item.name,
+                name: item.name,
+                _bePath: item.path,
+                _beType: item.type,
+                _beId: item.id,
+                _beAlbumId: item.album_id,
+            };
+
+            switch (item.type) {
+                case 'category':
+                    mapped.icon = item.icon || 'folder';
+                    mapped.color = '#F9CA24';
+                    if (item.subtitle) mapped.subtitle = item.subtitle;
+                    else if (item.count) mapped.subtitle = `${item.count}`;
+                    break;
+
+                case 'artist':
+                    mapped.icon = 'microphone-stage';
+                    mapped.color = '#A29BFE';
+                    if (item.subtitle) mapped.subtitle = item.subtitle;
+                    break;
+
+                case 'album':
+                    if (item.artwork) {
+                        mapped.image = `${BEETS_URL}/artwork?album_id=${encodeURIComponent(item.id)}`;
+                    } else {
+                        mapped.icon = 'vinyl-record';
+                        mapped.color = '#FD79A8';
+                    }
+                    mapped.subtitle = item.subtitle || '';
+                    break;
+
+                case 'track':
+                    mapped.icon = 'music-notes';
+                    mapped.color = '#74B9FF';
+                    if (item.subtitle) mapped.subtitle = item.subtitle;
+                    if (item.track_number) mapped.badge = String(item.track_number);
+                    break;
+
+                case 'option':
+                    mapped.icon = item.selected ? 'check-circle' : 'speaker-high';
+                    mapped.color = item.selected ? '#00B894' : '#DFE6E9';
+                    if (item.subtitle) mapped.subtitle = item.subtitle;
+                    break;
+
+                default:
+                    mapped.icon = 'file';
+                    mapped.color = '#DFE6E9';
+            }
+            return mapped;
+        }
+
+        /** Containers can be drilled into; options and tracks act on GO. */
+        function isContainer(item) {
+            return ['category', 'artist', 'album'].includes(item._beType)
+                && item._bePath !== 'output';
+        }
+
+        async function sendBeetsCommand(command, params = {}) {
+            try {
+                const resp = await fetch(`${BEETS_URL}/command`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ command, ...params }),
+                });
+                return await resp.json();
+            } catch (e) {
+                console.error(`[BEETS] ${command} failed:`, e.message);
+                return null;
+            }
+        }
+
+        /** Hold-GO menu: play now / next / add, plus a jump to output switching. */
+        function contextMenuBuilder(item) {
+            if (!item || !item._bePath) return null;
+            if (item._beType === 'option') return null;
+
+            const actions = [
+                { id: 'cancel', name: 'Cancel', icon: 'x-circle',
+                  color: '#B2BEC3', run: () => {} },
+            ];
+
+            const playable = ['album', 'track', 'artist', 'category'].includes(item._beType);
+            if (playable && item._bePath !== 'output') {
+                actions.push({ id: 'play', name: 'Play now', icon: 'play', color: '#00B894',
+                    run: () => sendBeetsCommand('play_path',
+                        { path: item._bePath, option: 'replace' }) });
+                actions.push({ id: 'next', name: 'Play next', icon: 'arrow-line-right',
+                    color: '#00CEC9',
+                    run: () => sendBeetsCommand('play_path',
+                        { path: item._bePath, option: 'next' }) });
+                actions.push({ id: 'add', name: 'Add to queue', icon: 'plus', color: '#74B9FF',
+                    run: () => sendBeetsCommand('play_path',
+                        { path: item._bePath, option: 'add' }) });
+            }
+
+            // Output shortcuts — the same switch as the Output browse category,
+            // reachable without leaving the list you're in.
+            actions.push({ id: 'out-local', name: 'Play here', icon: 'speaker-high',
+                color: '#0984E3', run: () => sendBeetsCommand('set_output', { output: 'local' }) });
+            actions.push({ id: 'out-beoplay', name: 'Play on BeoPlay', icon: 'broadcast',
+                color: '#6C5CE7', run: () => sendBeetsCommand('set_output', { output: 'beoplay' }) });
+
+            return actions;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const arcList = new ArcList({
+                rootLoader: async () => {
+                    const data = await fetchBrowse('');
+                    return data.items.map(mapBeetsItem);
+                },
+                childrenLoader: async (item) => {
+                    if (!isContainer(item)) return null;
+                    const data = await fetchBrowse(item._bePath || item._beId || '');
+                    return data.items.map(mapBeetsItem);
+                },
+                levels: [{
+                    isContainer,
+                }],
+                storagePrefix: 'beets_arclist',
+                context: 'beets',
+                webhookUrl: typeof AppConfig !== 'undefined' ? AppConfig.webhookUrl : null,
+                contextMenuBuilder,
+                onGo: async (item) => {
+                    // The Output category is a plain list of choices.
+                    if (item._bePath === 'output') {
+                        arcList.drillDown();
+                        return;
+                    }
+                    if (item._beType === 'option') {
+                        await sendBeetsCommand('set_output', { output: item._beId });
+                        // No reload API on ArcList — step back out, which also
+                        // refreshes the root's "Output" subtitle on next load.
+                        await arcList.goBack();
+                        return;
+                    }
+                    // GO on a track plays its album from that track; GO on a
+                    // container plays the container. '‹' still drills in.
+                    if (item._beType === 'track' || item._beType === 'album') {
+                        await sendBeetsCommand('play_path',
+                            { path: item._bePath, option: 'replace' });
+                        return;
+                    }
+                    arcList.drillDown();
+                },
+            });
+            window.arcListInstance = arcList;
+        });
+    </script>
+</body>
+</html>

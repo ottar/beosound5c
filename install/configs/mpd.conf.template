@@ -1,0 +1,56 @@
+# BeoSound 5c — MPD configuration (installed to /etc/beosound5c/mpd.conf)
+#
+# Playback engine for the beets source (beo-source-beets).  Run by
+# beo-mpd.service as the login user so it can reach that user's PipeWire
+# session; Debian's own mpd.service/mpd.socket must stay disabled.
+#
+# music_directory MUST match beets' `directory:` setting.  If they differ,
+# browsing works but every `add` fails and playback is silently dead — check
+# with:  printf 'stats\nclose\n' | nc 127.0.0.1 6600   (songs must be > 0)
+
+music_directory     "__MUSIC_DIR__"
+playlist_directory  "__PLAYLIST_DIR__"
+db_file             "/var/lib/beo-mpd/database"
+state_file          "/var/lib/beo-mpd/state"
+sticker_file        "/var/lib/beo-mpd/sticker.sql"
+
+bind_to_address     "127.0.0.1"
+port                "6600"
+
+# beets owns the library; we send an explicit `update` after an import
+# instead of letting MPD walk the tree on every start.
+auto_update         "no"
+restore_paused      "yes"
+follow_outside_symlinks  "yes"
+follow_inside_symlinks   "yes"
+
+# ── Output 0: local ────────────────────────────────────────────────────
+# Feeds the sound card.  On a PowerLink device the card's S/PDIF goes to the
+# PC2 card, which is what puts audio on PowerLink speakers and MasterLink.
+# Set "target" to pin a specific PipeWire sink (e.g. the S/PDIF adapter that
+# feeds the PC2) instead of following the system default:
+#     target "alsa_output.usb-...-00.iec958-stereo"
+# List candidates with:  wpctl status
+audio_output {
+    type      "pipewire"
+    name      "PipeWire"
+__PIPEWIRE_TARGET__
+}
+
+# ── Output 1: beoplay ──────────────────────────────────────────────────
+# mp3 stream the Beosound Stage plays as a DLNA queue item.  always_on keeps
+# the encoder alive so a brief speaker disconnect doesn't tear it down.
+audio_output {
+    type      "httpd"
+    name      "BeoPlay stream"
+    encoder   "lame"
+    port      "8092"
+    bitrate   "320"
+    format    "44100:16:2"
+    always_on "yes"
+    tags      "yes"
+}
+
+# Volume is owned by the router's volume adapter — leave MPD wide open, or
+# the two attenuations stack and everything sounds quiet.
+mixer_type "none"

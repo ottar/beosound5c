@@ -62,14 +62,29 @@ for svc in "${WANT_PLAYERS[@]}"; do
 done
 
 # --- Optional sources (driven by config.json menu) -----------------------
+# Some sources need a helper daemon that isn't a beo-player-* unit and so is
+# not covered by the player reconcile above; it follows its source.
+declare -A SOURCE_HELPERS=(
+    ["beo-source-beets.service"]="beo-mpd.service"
+)
+
 for entry in "${OPTIONAL_SOURCES[@]}"; do
     IFS='|' read -r menu_key service _ _ <<< "$entry"
+    helper="${SOURCE_HELPERS[$service]:-}"
     if grep -q "\"$menu_key\"" "$CONFIG_FILE"; then
+        if [ -n "$helper" ]; then
+            systemctl enable "$helper" 2>/dev/null || true
+            systemctl start  "$helper" 2>/dev/null || true
+        fi
         systemctl enable "$service" 2>/dev/null || true
         systemctl start  "$service"
     else
         systemctl disable "$service" 2>/dev/null || true
         systemctl stop    "$service" 2>/dev/null || true
+        if [ -n "$helper" ]; then
+            systemctl disable "$helper" 2>/dev/null || true
+            systemctl stop    "$helper" 2>/dev/null || true
+        fi
     fi
 done
 

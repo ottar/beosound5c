@@ -214,6 +214,51 @@
       "additionalProperties": false
     },
 
+    "beets": {
+      "type": "object",
+      "description": "Beets library source (BEETS menu entry). Browses beets' library.db read-only and plays through MPD (beo-mpd.service), so it does not use the beo-player-* service on :8766.",
+      "properties": {
+        "library_db": {
+          "type": "string",
+          "description": "Path to beets' library.db. Defaults to ~/.config/beets/library.db."
+        },
+        "music_dir": {
+          "type": "string",
+          "description": "Music root. MUST match both beets' `directory:` and MPD's music_directory. If empty it is derived from the item paths in library.db."
+        },
+        "playlist_dir": {
+          "type": "string",
+          "description": "Directory of .m3u playlists to expose under Playlists. Empty hides the category."
+        },
+        "output": {
+          "type": "string",
+          "enum": ["local", "beoplay"],
+          "description": "Default audio destination. 'local' = MPD's PipeWire output to the sound card (and, on a PowerLink device, on to the PC2/MasterLink). 'beoplay' = mp3 stream pushed to a BeoPlay speaker as a DLNA queue item. The live value is persisted in /etc/beosound5c/beets_state.json."
+        },
+        "beoplay_ip": {
+          "type": "string",
+          "description": "IP of the BeoPlay/NetworkLink speaker for output=beoplay. Separate from player.ip, which points at the Music Assistant server."
+        },
+        "beoplay_name": {
+          "type": "string",
+          "description": "Display name for the BeoPlay output in the menu. Defaults to 'BeoPlay'."
+        },
+        "stream_port": {
+          "type": "integer",
+          "description": "Port of MPD's httpd output, handed to the speaker as the stream URL. Must match the httpd audio_output in mpd.conf (default 8092)."
+        },
+        "mpd_host": {
+          "type": "string",
+          "description": "MPD host (default 127.0.0.1)."
+        },
+        "mpd_port": {
+          "type": "integer",
+          "description": "MPD port (default 6600)."
+        }
+      },
+      "additionalProperties": false
+    },
+
     "music_assistant": {
       "type": "object",
       "description": "Music Assistant integration settings (player.type=music_assistant and/or the MUSIC menu source). The auth token lives in secrets.env as MASS_TOKEN.",

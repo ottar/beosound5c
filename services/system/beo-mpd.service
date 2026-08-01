@@ -1,0 +1,26 @@
+[Unit]
+Description=BeoSound5c MPD (playback engine for the beets source)
+After=network.target sound.target
+Wants=network.target
+Before=beo-source-beets.service
+OnFailure=beo-notify-failure@%n.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+# Runs as the login user, not Debian's `mpd` user: MPD must reach this user's
+# PipeWire session to produce any sound at all. The packaged mpd.service/socket
+# must stay disabled or they will fight us for /var/lib/beo-mpd and port 6600.
+User=__USER__
+Group=__USER__
+Environment=XDG_RUNTIME_DIR=/run/user/__UID__
+WorkingDirectory=/etc/beosound5c
+ExecStart=/usr/bin/mpd --no-daemon /etc/beosound5c/mpd.conf
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

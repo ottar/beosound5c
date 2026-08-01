@@ -86,6 +86,15 @@ install_system_packages() {
         cdparanoia \
         libdiscid-dev
 
+    log_info "Installing MPD (playback engine for the beets source)..."
+    apt-get install -y --no-install-recommends \
+        mpd
+    # Debian's own units run MPD as the 'mpd' user, which cannot reach the
+    # login user's PipeWire session — it would bind :6600 and produce silence.
+    # beo-mpd.service replaces them (see services/system/beo-mpd.service).
+    systemctl disable --now mpd.service mpd.socket 2>/dev/null || true
+    install -d -o "$INSTALL_USER" -g "$INSTALL_USER" /var/lib/beo-mpd
+
     log_info "Installing yt-dlp (music video feature)..."
     if ! command -v yt-dlp &>/dev/null; then
         curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp \
