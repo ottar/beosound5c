@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from lib.beotone_client import BeotoneError
-from players.beotone import BeotonePlayer, parse_beotone_uri
+from players.beotone_player import BeotonePlayer, parse_beotone_uri
 
 
 def _run(coro):

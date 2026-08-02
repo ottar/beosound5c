@@ -8,7 +8,7 @@
 
 Beotone is an external FastAPI server (default port 8000) that owns a
 merged local+Tidal music library and drives B&O NetworkLink speakers.
-Both ``players/beotone.py`` and ``sources/beotone/service.py`` talk to
+Both ``players/beotone_player.py`` and ``sources/beotone/service.py`` talk to
 it, so request plumbing, error wrapping and artwork-URL resolution live
 here rather than being duplicated — the same split as ``lib/ma_client.py``
 serves for Music Assistant.

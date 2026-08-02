@@ -79,7 +79,7 @@ SYS_PATH_INSERT_BASELINE: dict[str, int] = {
     "players/sonos.py": 1,
     "players/bluesound.py": 1,
     "players/beoplay.py": 1,
-    "players/beotone.py": 1,
+    "players/beotone_player.py": 1,
     "lib/vendor.py": 1,   # the vendored-package path helper — the insert IS the feature
     "lib/spotify_canvas.py": 1,
     "sources/news.py": 2,
@@ -98,6 +98,7 @@ SYS_PATH_INSERT_BASELINE: dict[str, int] = {
     "sources/tidal/fetch.py": 1,
     "sources/tidal/service.py": 2,
     "sources/tidal/tidal_auth.py": 1,
+    "sources/beotone/service.py": 1,
     "http_server.py": 1,
 }
 
