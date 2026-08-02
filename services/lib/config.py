@@ -54,8 +54,11 @@ class ConfigError(RuntimeError):
 
 
 _VALID_VOLUME_TYPES = {
-    "beolab5", "sonos", "bluesound", "beoplay", "powerlink",
-    "c4amp", "hdmi", "spdif", "rca",
+    # music_assistant was missing here even though the adapter, the config UI
+    # and infer_volume_type() all support it — every startup on an MA device
+    # logged a spurious "unknown volume.type" warning.
+    "beolab5", "sonos", "bluesound", "beoplay", "music_assistant", "beotone",
+    "powerlink", "c4amp", "hdmi", "spdif", "rca",
 }
 
 

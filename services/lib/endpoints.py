@@ -24,6 +24,7 @@ ROUTER_PORT = 8770   # beo-router
 SPOTIFY_PORT = 8771  # beo-source-spotify (also canvas endpoint)
 RADIO_PORT = 8779    # beo-source-radio
 HOMEASSISTANT_PORT = 8781  # beo-homeassistant (HA bridge)
+BEOTONE_SOURCE_PORT = 8783  # beo-source-beotone (8782 is the beets source)
 
 _BASE = "http://localhost"
 
@@ -95,3 +96,36 @@ RADIO_COMMAND = f"{_BASE}:{RADIO_PORT}/command"
 def spotify_canvas_url(track_id: str) -> str:
     """Canvas endpoint on the Spotify source service."""
     return f"{_BASE}:{SPOTIFY_PORT}/canvas?track_id={track_id}"
+
+
+# ── Beotone backend (external FastAPI server, not a BS5c service) ──────
+# Beotone runs on its own host (default port 8000), so unlike everything
+# above it has no fixed localhost URL — the address comes from config.
+# Kept here anyway so port knowledge stays in one module.
+
+BEOTONE_DEFAULT_PORT = 8000
+
+
+def beotone_base_url() -> str:
+    """Base URL of the Beotone backend, e.g. ``http://10.0.0.10:8000``.
+
+    Host comes from ``beotone.host``, falling back to ``player.ip`` (when
+    ``player.type=beotone`` the Beotone server *is* the configured player
+    device).  With neither set the host is empty — callers must treat that
+    as "not configured" rather than dialling localhost.
+    """
+    from .config import cfg
+    host = cfg("beotone", "host", default="") or cfg("player", "ip", default="")
+    scheme = cfg("beotone", "scheme", default="http") or "http"
+    port = int(cfg("beotone", "port", default=BEOTONE_DEFAULT_PORT))
+    return f"{scheme}://{host}:{port}"
+
+
+def beotone_ws_url() -> str:
+    """WebSocket URL for Beotone's ``player_state`` feed."""
+    base = beotone_base_url()
+    if base.startswith("https://"):
+        return "wss://" + base[len("https://"):] + "/ws"
+    if base.startswith("http://"):
+        return "ws://" + base[len("http://"):] + "/ws"
+    return base + "/ws"

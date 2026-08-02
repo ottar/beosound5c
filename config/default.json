@@ -47,6 +47,11 @@
   "weather": { "name": "Bergen", "lat": 60.393, "lon": 5.3242, "altitude": 12 },
   "screensaver": { "timeout": 10, "content": "clock" },
   "join": { "overlay_timeout": 15 },
+  "beotone": {
+    "host": "",
+    "port": 8000,
+    "speaker_ip": ""
+  },
   "music_assistant": { "url": "" },
   "spotify": { "client_id": "" },
   "radio": { "source": "radio" },

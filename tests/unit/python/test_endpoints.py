@@ -90,3 +90,43 @@ class TestConstants:
     def test_source_command_constants(self):
         assert E.SPOTIFY_COMMAND == "http://localhost:8771/command"
         assert E.RADIO_COMMAND == "http://localhost:8779/command"
+
+
+class TestBeotone:
+    """Beotone is an external FastAPI backend on another host, so unlike the
+    services above it has no fixed localhost URL — the address comes from
+    config, and these builders are the single place that knows the shape."""
+
+    def test_beotone_source_port(self):
+        # 8781 is beo-homeassistant and 8782 is the beets source, so the
+        # Beotone source sits at 8783.
+        assert E.BEOTONE_SOURCE_PORT == 8783
+        assert E.BEOTONE_SOURCE_PORT != E.HOMEASSISTANT_PORT
+
+    def test_base_url_from_beotone_host(self, mock_config):
+        mock_config({"beotone": {"host": "10.0.0.10", "port": 8000}})
+        assert E.beotone_base_url() == "http://10.0.0.10:8000"
+
+    def test_base_url_falls_back_to_player_ip(self, mock_config):
+        """beotone.host is optional — player.ip is the Beotone server."""
+        mock_config({"player": {"type": "beotone", "ip": "10.0.0.10"}})
+        assert E.beotone_base_url() == "http://10.0.0.10:8000"
+
+    def test_base_url_honours_custom_port(self, mock_config):
+        mock_config({"player": {"ip": "192.0.2.5"}, "beotone": {"port": 9000}})
+        assert E.beotone_base_url() == "http://192.0.2.5:9000"
+
+    def test_base_url_unconfigured_has_empty_host(self, mock_config):
+        """Callers treat an empty host as 'not configured' rather than
+        silently pointing at localhost."""
+        mock_config({})
+        assert E.beotone_base_url() == "http://:8000"
+
+    def test_ws_url(self, mock_config):
+        mock_config({"beotone": {"host": "10.0.0.10"}})
+        assert E.beotone_ws_url() == "ws://10.0.0.10:8000/ws"
+
+    def test_ws_url_https_becomes_wss(self, mock_config):
+        mock_config({"beotone": {"host": "beotone.example", "port": 443,
+                                 "scheme": "https"}})
+        assert E.beotone_ws_url().startswith("wss://")

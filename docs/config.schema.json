@@ -49,7 +49,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["sonos", "bluesound", "beoplay", "music_assistant"],
+          "enum": ["sonos", "bluesound", "beoplay", "music_assistant", "beotone"],
           "description": "Player type. Determines which player service handles playback. All player services are installed; the type guard ensures only the matching one runs."
         },
         "ip": {
@@ -132,7 +132,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["beolab5", "sonos", "bluesound", "beoplay", "music_assistant", "powerlink", "c4amp", "hdmi", "spdif", "rca"],
+          "enum": ["beolab5", "sonos", "bluesound", "beoplay", "music_assistant", "beotone", "powerlink", "c4amp", "hdmi", "spdif", "rca"],
           "description": "Volume adapter type. If omitted, inferred from player.type for sonos/bluesound/beoplay/music_assistant, otherwise defaults to 'beolab5'. music_assistant is group-aware: grouped targets get MA's proportional group volume.",
           "default": "beolab5"
         },
@@ -209,6 +209,33 @@
             "type": "string",
             "description": "Station UUID, or empty string to leave the slot unbound."
           }
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "beotone": {
+      "type": "object",
+      "description": "Beotone backend connection (player.type=beotone). Beotone is an external FastAPI server that owns a merged local+Tidal library and drives B&O NetworkLink speakers over DLNA.",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Beotone backend host or IP. Defaults to player.ip."
+        },
+        "port": {
+          "type": "integer",
+          "default": 8000,
+          "description": "Beotone backend HTTP port."
+        },
+        "scheme": {
+          "type": "string",
+          "enum": ["http", "https"],
+          "default": "http",
+          "description": "Protocol for the Beotone backend. https also switches the state feed to wss."
+        },
+        "speaker_ip": {
+          "type": "string",
+          "description": "B&O speaker Beotone should play to. Set as Beotone's active speaker at player startup; without it every transport call returns 503 'No active speaker'."
         }
       },
       "additionalProperties": false
