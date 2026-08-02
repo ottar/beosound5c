@@ -26,6 +26,7 @@ from ..config import cfg
 from .base import VolumeAdapter
 from .beolab5 import BeoLab5Volume
 from .beoplay import BeoplayVolume
+from .beotone import BeotoneVolume
 from .bluesound import BluesoundVolume
 from .c4amp import C4AmpVolume
 from .hdmi import HdmiVolume
@@ -67,7 +68,8 @@ def infer_volume_type() -> str:
     vol_type = cfg("volume", "type")
     if vol_type is None:
         player_type = str(cfg("player", "type", default="")).lower()
-        if player_type in ("sonos", "bluesound", "beoplay", "music_assistant"):
+        if player_type in ("sonos", "bluesound", "beoplay", "music_assistant",
+                           "beotone"):
             vol_type = player_type
         elif player_type in ("local", "powerlink"):
             vol_type = "powerlink"
@@ -80,7 +82,7 @@ def create_volume_adapter(session: aiohttp.ClientSession) -> VolumeAdapter:
     """Create the right volume adapter based on config.json.
 
     Reads from config.json "volume" section:
-      type        – "beolab5", "sonos", "bluesound", "beoplay",
+      type        – "beolab5", "sonos", "bluesound", "beoplay", "beotone",
                     "music_assistant", "powerlink", "c4amp", "hdmi",
                     "spdif", or "rca".
                     If omitted, defaults to player.type for
@@ -121,6 +123,15 @@ def create_volume_adapter(session: aiohttp.ClientSession) -> VolumeAdapter:
     elif vol_type == "beoplay":
         logger.info("Volume adapter: BeoPlay @ %s (max %d%%)", vol_host, vol_max)
         return BeoplayVolume(vol_host, vol_max, session)
+    elif vol_type == "beotone":
+        # Reads its URL from beotone_base_url(), not volume.host — the
+        # Beotone backend is a separate address from the speaker.
+        from ..endpoints import beotone_base_url
+        speaker_ip = cfg("beotone", "speaker_ip", default="")
+        base = beotone_base_url()
+        logger.info("Volume adapter: Beotone @ %s speaker %s (max %d%%)",
+                    base, speaker_ip or "<unset>", vol_max)
+        return BeotoneVolume(base, speaker_ip, vol_max, session)
     elif vol_type == "music_assistant":
         logger.info("Volume adapter: Music Assistant via player service "
                     "(max %d%%)", vol_max)
