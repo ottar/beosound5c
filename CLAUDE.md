@@ -15,12 +15,23 @@ add features, tests, or polish for the other backends, and don't let them
 constrain MA-focused designs. The live device runs `player.type=music_assistant`
 with the `music_assistant` volume adapter.
 
+**Exception — the `beotone` backend.** Beotone is an external FastAPI server
+that owns a merged local+TIDAL library and drives B&O NetworkLink speakers.
+It is a deliberate second first-class integration, as both a player
+(`players/beotone_player.py`, replaces MA on :8766) and a source
+(`sources/beotone/`, :8783). Treat it as in scope. Its genre browse is three
+levels deep — editorial genre → subgenre → albums → tracks.
+
 ## Layout
 
 - `services/` — Python microservices, one per unit (`beo-*.service`), each on a
   fixed port. Key ones for MA:
   - `players/music_assistant_player.py` (beo-player-music-assistant, :8766) —
     playback, speaker grouping, target selection, group-aware volume.
+  - `sources/beotone/service.py` (beo-source-beotone, :8783) +
+    `players/beotone_player.py` (beo-player-beotone, :8766) — the Beotone
+    backend. Shared HTTP client in `lib/beotone_client.py`; playback is
+    addressed with `beotone://` URIs which Beotone resolves server-side.
   - `sources/music_assistant/service.py` (beo-source-music-assistant, :8780) —
     library + Discover browse.
   - `router.py` (beo-router, :8770) — event routing, volume adapter, menu.

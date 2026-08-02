@@ -46,6 +46,9 @@ const AppConfig = {
     // Music Assistant source
     musicAssistantServiceUrl: 'http://localhost:8780',
 
+    // Beotone library source (external Beotone backend)
+    beotoneServiceUrl: 'http://localhost:8783',
+
     // Home Assistant bridge (beo-homeassistant)
     haServiceUrl: 'http://localhost:8781',
 

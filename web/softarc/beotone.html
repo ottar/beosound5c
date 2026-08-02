@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beotone - Beosound 5c</title>
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/x-icon" href="../assets/favicons/favicon.ico">
+    <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicons/favicon-16x16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicons/favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../assets/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="../assets/favicons/android-chrome-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="../assets/favicons/android-chrome-512x512.png">
+    <link rel="manifest" href="../assets/favicons/site.webmanifest">
+    <meta name="theme-color" content="#000000">
+
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="../assets/phosphor/phosphor.css">
+</head>
+<body>
+    <div id="app">
+        <div class="counter">
+            <div id="counter-path"></div>
+            <span id="current-item">1</span> / <span id="total-items">0</span>
+        </div>
+        <div class="hierarchy-depth-1" id="hierarchy-background"></div>
+        <div class="arc-container" id="arc-container"></div>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/arc-utils.js"></script>
+    <script src="../js/emulator-bridge.js"></script>
+    <script src="script-v2.js"></script>
+    <script>
+        const BEOTONE_URL = (typeof AppConfig !== 'undefined' && AppConfig.beotoneServiceUrl)
+            ? AppConfig.beotoneServiceUrl
+            : 'http://localhost:8783';
+
+        async function fetchBrowse(path) {
+            const resp = await fetch(`${BEOTONE_URL}/browse?path=${encodeURIComponent(path)}`);
+            if (!resp.ok) throw new Error(`Browse failed: ${resp.status}`);
+            return resp.json();
+        }
+
+        /** Map a Beotone browse item to an ArcList row. */
+        function mapBeotoneItem(item) {
+            const mapped = {
+                id: item.path || item.id || item.name,
+                name: item.name,
+                subtitle: item.subtitle || '',
+                _btPath: item.path || '',
+                _btType: item.type,
+                _btUri: item.uri || '',
+                _btParentUri: item.parent_uri || '',
+                _btMediaType: item.media_type || '',
+                _btImage: item.image || '',
+            };
+
+            // Albums and genres show cover art; artists, subgenres and
+            // tracks stay text-only, matching the Music Assistant source.
+            if (item.image && item.cover) {
+                mapped.image = item.image;
+            } else if (item.type === 'track') {
+                mapped.icon = 'music-notes';
+                mapped.color = '#74B9FF';
+            } else if (item.media_type === 'artist') {
+                mapped.icon = 'microphone-stage';
+                mapped.color = '#A29BFE';
+            } else if (item.media_type === 'genre') {
+                mapped.icon = 'music-notes-simple';
+                mapped.color = '#F9CA24';
+            } else if (item.icon) {
+                mapped.icon = item.icon;
+                mapped.color = item.color || '#DFE6E9';
+            } else {
+                mapped.icon = 'vinyl-record';
+                mapped.color = '#FD79A8';
+            }
+            return mapped;
+        }
+
+        /** Anything with a browse path drills in; tracks are leaves. */
+        function isContainer(item) {
+            return item._btType === 'category' && !!item._btPath;
+        }
+
+        async function sendBeotoneCommand(command, params = {}) {
+            try {
+                const resp = await fetch(`${BEOTONE_URL}/command`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ command, ...params }),
+                });
+                return await resp.json();
+            } catch (e) {
+                console.error(`[BEOTONE] ${command} failed:`, e.message);
+                return null;
+            }
+        }
+
+        function playPayload(item, extra = {}) {
+            return {
+                uri: item._btUri,
+                parent_uri: item._btParentUri || '',
+                name: item.name,
+                subtitle: item.subtitle || '',
+                image: item._btImage || '',
+                ...extra,
+            };
+        }
+
+        /** Hold-GO menu. Only rows that carry a beotone:// URI are playable. */
+        function contextMenuBuilder(item) {
+            if (!item || !item._btUri) return null;
+
+            const isTrack = item._btMediaType === 'track';
+            const actions = [
+                { id: 'cancel', name: 'Cancel', icon: 'x-circle',
+                  color: '#B2BEC3', run: () => {} },
+                { id: 'play', name: 'Play now', icon: 'play', color: '#00B894',
+                  run: () => sendBeotoneCommand('play_item',
+                      playPayload(item, { option: 'play' })) },
+            ];
+
+            // Beotone's queue endpoints take a single track id, so albums
+            // and artists cannot be enqueued.
+            if (isTrack) {
+                actions.push({ id: 'next', name: 'Play next',
+                    icon: 'arrow-line-right', color: '#00CEC9',
+                    run: () => sendBeotoneCommand('play_item',
+                        playPayload(item, { option: 'next' })) });
+                actions.push({ id: 'add', name: 'Add to queue', icon: 'plus',
+                    color: '#74B9FF',
+                    run: () => sendBeotoneCommand('play_item',
+                        playPayload(item, { option: 'add' })) });
+            }
+
+            if (item._btParentUri) {
+                actions.push({ id: 'replace', name: 'Play from here',
+                    icon: 'play-circle', color: '#0984E3',
+                    run: () => sendBeotoneCommand('play_item',
+                        playPayload(item, { option: 'replace' })) });
+            }
+            return actions;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const arcList = new ArcList({
+                rootLoader: async () => {
+                    const data = await fetchBrowse('');
+                    return data.items.map(mapBeotoneItem);
+                },
+                childrenLoader: async (item) => {
+                    if (!isContainer(item)) return null;
+                    const data = await fetchBrowse(item._btPath);
+                    return data.items.map(mapBeotoneItem);
+                },
+                levels: [{
+                    isContainer,
+                }],
+                storagePrefix: 'beotone_arclist',
+                context: 'beotone',
+                webhookUrl: typeof AppConfig !== 'undefined' ? AppConfig.webhookUrl : null,
+                contextMenuBuilder,
+                onGo: async (item) => {
+                    // Tracks play. Albums play too (GO plays, '‹' drills in —
+                    // BeoSound 5 parity with the Music Assistant source).
+                    if (item._btType === 'track' || item._btMediaType === 'album') {
+                        if (item._btUri) {
+                            await sendBeotoneCommand('play_item',
+                                playPayload(item, { option: 'replace' }));
+                            return;
+                        }
+                    }
+                    arcList.drillDown();
+                },
+            });
+            window.arcListInstance = arcList;
+        });
+    </script>
+</body>
+</html>

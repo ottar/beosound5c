@@ -21,6 +21,7 @@ The player service handles network-based playback. Sources send play commands to
 | Sonos | `spotify`, `url_stream` | ShareLink (Spotify, Apple Music, TIDAL) or `play_uri` (URLs) |
 | BlueSound | `url_stream` | BluOS HTTP API with stream URLs |
 | Music Assistant | `music_assistant`, `url_stream`, `radio` | MA websocket API (`player_queues/play_media`) on any MA player |
+| Beotone | `beotone_library`, `tidal`, `bo_radio` | Beotone REST API; Beotone drives B&O NetworkLink speakers over DLNA |
 | Local | `spotify`, `url_stream` | mpv via PipeWire/PulseAudio; Spotify via go-librespot |
 
 Only one player is active — determined by `player.type` in config.json. The type guard in PlayerBase ensures only the matching player service starts.
@@ -87,6 +88,40 @@ The *target speaker* — which MA player this BS5c drives — is picked at runti
 - `MASS_WS_URL` — optional override, e.g. `ws://musicassistant.local:8095/ws`. Defaults to `ws://<player.ip>:8095/ws`.
 
 With the MA player active, the Radio source's internet-radio categories work too (MA plays arbitrary stream URLs).
+
+### Beotone
+
+[Beotone](#) is an external FastAPI backend (default port 8000, on its own host) that owns a merged local + TIDAL library and drives B&O NetworkLink speakers over DLNA. Where the `beoplay` player talks to one speaker directly and can only play B&O Radio, the `beotone` player delegates the queue and streaming to Beotone and so reaches the whole library.
+
+Transport is plain REST; playback state arrives push-style on Beotone's `/ws` feed (one event type, `player_state`), which replays the last snapshot on connect — so a reconnect re-syncs by itself. The player reconnects with backoff up to 30 s, surviving a Beotone restart without a systemd restart.
+
+The BEOTONE source browses the library: Artists, Albums, Genres, Recently added and Most played. **Genres are three levels deep**, using Beotone's *editorial* genre tree (the flat track-genre map has no subgenres or cover art):
+
+```
+Genres                  ~25 top-level genres, with cover art
+  Jazz                  [Play Jazz] + [All albums (172)] + subgenres
+    All albums          every album tagged Jazz
+    bebop               the 11 albums in that subgenre
+      Milestones        tracks
+```
+
+Only subgenres that are actually `in_library` are listed — Beotone returns the whole RYM hierarchy (jazz has 38 subgenres, 14 with content), and showing the rest would fill the arc list with dead ends. The "Play *genre*" row appears only when the id also exists as a raw track genre: `POST /api/player/play-genre` samples the tracks table, so it 404s on editorial ids (`classical music`) and RYM slugs (`bebop`).
+
+**Config:**
+```json
+"player": { "type": "beotone", "ip": "10.0.0.10" },
+"beotone": { "host": "10.0.0.10", "port": 8000, "speaker_ip": "10.0.0.1" },
+"volume": { "type": "beotone" },
+"menu": { "BEOTONE": "beotone" }
+```
+
+`player.ip` is the **Beotone backend**, not a speaker; `beotone.host` overrides it if they differ. `beotone.speaker_ip` is **required** — Beotone tracks one active speaker and answers every transport call with `503 No active speaker` until the player sets it at startup. It is never guessed, because the wrong IP would start music in another room.
+
+**Volume** goes through Beotone rather than straight at the speaker, so a change follows Beotone's multiroom grouping: `PUT /api/player/volume` applies to the active speaker and everything joined to it.
+
+If someone switches the speaker to HDMI/AirPlay from the B&O app, Beotone reports `source_mode: "external"` and the BS5c menu drops Beotone as the active source.
+
+**No authentication** — Beotone has none, so there are no secrets to set.
 
 ### PowerLink
 

@@ -376,6 +376,14 @@ const CFG_SOURCE_DEFS = [
       fields: [
         { fid: 'ir_source', label: 'IR trigger', path: ['music_assistant','source'], isIr: true, optional: true },
     ]},
+    { key: 'BEOTONE', label: 'Beotone',
+      hint: 'Browses the Beotone backend (merged local+Tidal library). Requires <code>player.type=beotone</code> — no other player can resolve beotone:// URIs.',
+      fields: [
+        { fid: 'ir_source', label: 'IR trigger', path: ['beotone','source'], isIr: true, optional: true },
+        { fid: 'host', label: 'Beotone host', path: ['beotone','host'], optional: true, placeholder: 'defaults to player.ip' },
+        { fid: 'port', label: 'Beotone port', path: ['beotone','port'], numeric: true, optional: true, placeholder: '8000' },
+        { fid: 'speaker_ip', label: 'Speaker IP', path: ['beotone','speaker_ip'], placeholder: 'Beotone rejects transport with 503 without this' },
+    ]},
     { key: 'CD', label: 'CD', fields: [
         { fid: 'ir_source', label: 'IR trigger', path: ['cd','source'], isIr: true, optional: true },
         { fid: 'device', label: 'Device path', path: ['cd','device'], placeholder: '/dev/sr0' },
@@ -411,6 +419,7 @@ const VOLUME_TYPES = [
     ['bluesound', 'Bluesound',      'bluesound'],
     ['beoplay',   'BeoPlay speaker','beoplay music_assistant'],
     ['music_assistant', 'Music Assistant (group)', 'music_assistant'],
+    ['beotone',   'Beotone (group)', 'beotone'],
     ['hdmi',      'HDMI',           'local'],
     ['spdif',     'S/PDIF',         'local'],
     ['rca',       'RCA',            'local'],
@@ -429,7 +438,7 @@ const BALANCE_EXCLUDED_TYPES = ['sonos', 'bluesound', 'beoplay', 'music_assistan
 const CFG_SOURCE_VIEWS = {
     'PLAYING':'playing','JOIN':'join','SPOTIFY':'spotify','TIDAL':'tidal',
     'APPLE MUSIC':'apple_music','PLEX':'plex','RADIO':'radio','CD':'cd',
-    'USB':'usb','NEWS':'news','MUSIC':'music_assistant',
+    'USB':'usb','NEWS':'news','MUSIC':'music_assistant','BEOTONE':'beotone',
     'SCENES':'scenes','SYSTEM':'system','SHOWING':'showing',
 };
 
@@ -484,6 +493,7 @@ function renderPlayer(cfg) {
             <option value="bluesound" ${p.type==='bluesound'?'selected':''}>Bluesound</option>
             <option value="beoplay" ${p.type==='beoplay'?'selected':''}>B&amp;O BeoPlay</option>
             <option value="music_assistant" ${p.type==='music_assistant'?'selected':''}>Music Assistant</option>
+            <option value="beotone" ${p.type==='beotone'?'selected':''}>Beotone</option>
             <option value="local" ${p.type==='local'?'selected':''}>Local (mpv)</option>
         </select>
         <div id="cfg-player-ip-cond" class="cfg-cond${showIp?' show':''}">

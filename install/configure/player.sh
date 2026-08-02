@@ -22,6 +22,7 @@ configure_player() {
     echo "  2) BlueSound  - BlueSound player"
     echo "  3) Local      - Local from the BeoSound 5c"
     echo "  4) BeoPlay    - B&O NetworkLink speaker (Beosound Stage, CA17, ...)"
+    echo "  5) Beotone    - Beotone backend (merged local+Tidal library, drives B&O speakers)"
     echo ""
 
     # Determine default based on current config
@@ -31,20 +32,22 @@ configure_player() {
         bluesound) default_choice="2" ;;
         none)      default_choice="3" ;;
         beoplay)   default_choice="4" ;;
+        beotone)   default_choice="5" ;;
     esac
 
     local PLAYER_TYPE=""
     local PLAYER_IP=""
 
     while true; do
-        read -p "Select player type [1-4, default $default_choice]: " PLAYER_CHOICE
+        read -p "Select player type [1-5, default $default_choice]: " PLAYER_CHOICE
         PLAYER_CHOICE="${PLAYER_CHOICE:-$default_choice}"
         case "$PLAYER_CHOICE" in
             1) PLAYER_TYPE="sonos"; break ;;
             2) PLAYER_TYPE="bluesound"; break ;;
             3) PLAYER_TYPE="none"; break ;;
             4) PLAYER_TYPE="beoplay"; break ;;
-            *) echo "Invalid selection. Please enter 1, 2, 3, or 4." ;;
+            5) PLAYER_TYPE="beotone"; break ;;
+            *) echo "Invalid selection. Please enter 1, 2, 3, 4, or 5." ;;
         esac
     done
 
@@ -137,10 +140,30 @@ configure_player() {
         fi
     fi
 
+    local BEOTONE_SPEAKER_IP=""
+    if [[ "$PLAYER_TYPE" == "beotone" ]]; then
+        # player.ip is the Beotone *backend* here, not a speaker.
+        local default_ip="${current_ip:-10.0.0.10}"
+        read -p "Enter Beotone backend host/IP [$default_ip]: " PLAYER_IP
+        PLAYER_IP="${PLAYER_IP:-$default_ip}"
+        # Beotone rejects every transport call with 503 until an active
+        # speaker is set, so this is not optional.
+        local cur_speaker
+        cur_speaker=$(jq -r '.beotone.speaker_ip // ""' "$CONFIG_FILE" 2>/dev/null)
+        local default_speaker="${cur_speaker:-192.168.1.100}"
+        read -p "Enter the B&O speaker IP Beotone should play to [$default_speaker]: " BEOTONE_SPEAKER_IP
+        BEOTONE_SPEAKER_IP="${BEOTONE_SPEAKER_IP:-$default_speaker}"
+    fi
+
     local tmp
     tmp=$(mktemp)
-    if jq --arg t "$PLAYER_TYPE" --arg ip "$PLAYER_IP" \
-        '.player.type = $t | .player.ip = $ip' "$CONFIG_FILE" > "$tmp"; then
+    if jq --arg t "$PLAYER_TYPE" --arg ip "$PLAYER_IP" --arg sp "$BEOTONE_SPEAKER_IP" \
+        '.player.type = $t | .player.ip = $ip
+         | if $t == "beotone" then
+               .beotone = ((.beotone // {}) + {speaker_ip: $sp})
+               | .beotone.port = (.beotone.port // 8000)
+               | .volume.type = "beotone"
+           else . end' "$CONFIG_FILE" > "$tmp"; then
         mv "$tmp" "$CONFIG_FILE"; chmod 644 "$CONFIG_FILE"
     else
         rm -f "$tmp"; log_error "Failed to update config.json"
