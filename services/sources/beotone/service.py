@@ -146,10 +146,7 @@ class BeotoneSource(SourceBase):
                 artists = await self._get("/api/library/artists")
                 return self._listing("Artists", "artists", "", [
                     self._artist_item(a) for a in artists])
-            # item_id is still percent-encoded — Beotone's path param
-            # needs it encoded too, so pass it through untouched.
-            albums = await self._get(
-                f"/api/library/artists/{item_id}/albums")
+            albums = await self._artist_albums(item_id)
             return self._listing(unquote(item_id), path, "artists", [
                 self._album_item(a) for a in albums])
 
@@ -186,6 +183,31 @@ class BeotoneSource(SourceBase):
 
         log.warning("Unknown browse path: %s", path)
         return self._listing("Beotone", path, "", [])
+
+    async def _artist_albums(self, artist_seg: str) -> list:
+        """Albums for one artist, by percent-encoded name segment.
+
+        ``artist_seg`` stays encoded — Beotone's path param needs it that
+        way.  But the route cannot match a name containing a slash:
+        Starlette percent-decodes the path *before* routing, so "AC%2FDC"
+        becomes two segments and ``/api/library/artists/AC/DC/albums``
+        matches nothing.  Verified live — raw ``curl --path-as-is`` 404s
+        too, so this is Beotone's routing, not our client, and yarl does
+        preserve the escape.  ``?artist=`` is not a real filter (it is
+        ignored and returns the whole library), so the only way to serve
+        those artists is to filter the full album list.  Rare enough to
+        pay for on demand: exactly one artist in the reference library.
+        """
+        try:
+            return await self._get(f"/api/library/artists/{artist_seg}/albums")
+        except BeotoneError as e:
+            name = unquote(artist_seg)
+            if "/" not in name:
+                raise
+            log.info("Artist %r contains a slash — Beotone cannot route it "
+                     "(%s); filtering the album list instead", name, e)
+            albums = await self._get("/api/library/albums")
+            return [a for a in albums if (a.get("artist") or "") == name]
 
     # ── Genre drill-down ──
 

@@ -184,7 +184,39 @@ def test_browse_artist_albums(source):
 
 def test_browse_artist_albums_decodes_slash(source):
     _run(source._browse("artists/AC%2FDC"))
-    assert source._client.calls[-1][0] == "/api/library/artists/AC%2FDC/albums"
+    assert source._client.calls[0][0] == "/api/library/artists/AC%2FDC/albums"
+
+
+def test_slash_artist_falls_back_to_filtering_all_albums(source):
+    """Beotone's artist route 404s on names with a slash — Starlette
+    decodes the path before routing, so AC%2FDC becomes two segments.
+    Verified live. Fall back to filtering the full album list."""
+    acdc = {"id": "AC/DC::Iron Man 2", "artist": "AC/DC", "name": "Iron Man 2",
+            "year": 2010, "artwork_url": "", "source": "local"}
+    responses = dict(source._client.responses)
+    responses["/api/library/albums"] = ALBUMS + [acdc]
+    source._client = FakeClient(responses)
+
+    async def _get(path, **params):
+        source._client.calls.append((path, params or None))
+        if path == "/api/library/artists/AC%2FDC/albums":
+            raise BeotoneError("GET ... -> HTTP 404: Not Found")
+        return responses[path]
+    source._client.get = _get
+
+    result = _run(source._browse("artists/AC%2FDC"))
+    assert [i["name"] for i in result["items"]] == ["Iron Man 2"]
+    assert "/api/library/albums" in [c[0] for c in source._client.calls]
+
+
+def test_non_slash_artist_error_is_not_swallowed(source):
+    """The fallback is only for the slash case — a genuine backend error
+    on a normal artist must still surface."""
+    async def _boom(path, **params):
+        raise BeotoneError("HTTP 500")
+    source._client.get = _boom
+    with pytest.raises(BeotoneError):
+        _run(source._browse("artists/Radiohead"))
 
 
 # ── Albums ──
