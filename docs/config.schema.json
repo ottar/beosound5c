@@ -236,6 +236,11 @@
         "speaker_ip": {
           "type": "string",
           "description": "B&O speaker Beotone should play to. Set as Beotone's active speaker at player startup; without it every transport call returns 503 'No active speaker'."
+        },
+        "hide_tidal": {
+          "type": "boolean",
+          "default": true,
+          "description": "Hide Tidal-only albums and artists from the BEOTONE browse (source=\"tidal\"). Rows marked \"both\" exist locally too and are always shown. Also removes dead ends: a Tidal-only album's tracks endpoint returns an empty list."
         }
       },
       "additionalProperties": false

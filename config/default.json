@@ -50,7 +50,8 @@
   "beotone": {
     "host": "",
     "port": 8000,
-    "speaker_ip": ""
+    "speaker_ip": "",
+    "hide_tidal": true
   },
   "music_assistant": { "url": "" },
   "spotify": { "client_id": "" },

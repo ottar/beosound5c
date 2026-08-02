@@ -221,8 +221,17 @@ def test_non_slash_artist_error_is_not_swallowed(source):
 
 # ── Albums ──
 
-def test_browse_albums(source):
-    result = _run(source._browse("albums"))
+@pytest.fixture
+def unfiltered(source, mock_config):
+    """Source with hide_tidal off — for tests about mapping, not filtering."""
+    mock_config({"player": {"type": "beotone", "ip": "10.0.0.10"},
+                 "beotone": {"speaker_ip": "10.0.0.1", "hide_tidal": False},
+                 "menu": {"MUSIC": "beotone"}})
+    return source
+
+
+def test_browse_albums(unfiltered):
+    result = _run(unfiltered._browse("albums"))
     assert [i["name"] for i in result["items"]] == \
         ["In Rainbows", "Are You Serious"]
     assert result["items"][0]["path"] == "albums/radiohead%3A%3Ain%20rainbows"
@@ -231,9 +240,9 @@ def test_browse_albums(source):
         "beotone://album/radiohead%3A%3Ain%20rainbows"
 
 
-def test_album_subtitle_falls_back_to_year(source):
+def test_album_subtitle_falls_back_to_year(unfiltered):
     """Tidal rows sometimes have an empty artist (album_key '::Title')."""
-    result = _run(source._browse("albums"))
+    result = _run(unfiltered._browse("albums"))
     assert result["items"][1]["subtitle"] == "2016"
 
 
@@ -368,6 +377,63 @@ def test_raw_genres_cache_attribute_does_not_shadow_method(source):
     assert callable(source._raw_genres)
     _run(source._browse("genres/jazz"))
     assert callable(source._raw_genres)
+
+
+# ── Tidal filtering ──
+
+def test_tidal_only_albums_hidden_by_default(source):
+    """ALBUMS holds one 'both' and one 'tidal' row; only the first shows."""
+    result = _run(source._browse("albums"))
+    assert [i["name"] for i in result["items"]] == ["In Rainbows"]
+
+
+def test_tidal_only_artists_hidden_by_default(source):
+    """Both fixture artists are local/both, so add a tidal-only one."""
+    source._client.responses["/api/library/artists"] = ARTISTS + [
+        {"name": "Tidal Only", "album_count": 3, "artwork_url": "",
+         "source": "tidal", "tidal_id": 9}]
+    result = _run(source._browse("artists"))
+    assert [i["name"] for i in result["items"]] == ["Radiohead", "AC/DC"]
+
+
+def test_both_source_is_kept(source):
+    """'both' exists locally too — hiding it would lose real local music."""
+    result = _run(source._browse("albums"))
+    assert result["items"][0]["name"] == "In Rainbows"   # source == "both"
+
+
+def test_missing_source_treated_as_local(source):
+    """Beotone omits the field on some endpoints; absent must not mean gone."""
+    source._client.responses["/api/library/albums"] = [
+        {"id": "x::y", "artist": "X", "name": "No Source Field",
+         "year": 2000, "artwork_url": ""}]
+    result = _run(source._browse("albums"))
+    assert [i["name"] for i in result["items"]] == ["No Source Field"]
+
+
+def test_genre_albums_are_filtered_too(source):
+    source._client.responses["/api/genres/bebop/albums"] = GENRE_ALBUMS + [
+        {"id": "::T", "name": "Tidal Album", "artist": "T",
+         "artwork_url": "", "year": 2020, "source": "tidal"}]
+    result = _run(source._browse("genres/jazz/bebop"))
+    assert "Tidal Album" not in [i["name"] for i in result["items"]]
+
+
+def test_recent_is_filtered_too(source):
+    result = _run(source._browse("recent"))
+    assert [i["name"] for i in result["items"]] == ["In Rainbows"]
+
+
+def test_artist_albums_are_filtered_too(source):
+    source._client.responses["/api/library/artists/Radiohead/albums"] = ALBUMS
+    result = _run(source._browse("artists/Radiohead"))
+    assert [i["name"] for i in result["items"]] == ["In Rainbows"]
+
+
+def test_hide_tidal_can_be_disabled(unfiltered):
+    result = _run(unfiltered._browse("albums"))
+    assert [i["name"] for i in result["items"]] == \
+        ["In Rainbows", "Are You Serious"]
 
 
 # ── Recent / most played ──

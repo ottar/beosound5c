@@ -47,6 +47,11 @@ MOST_PLAYED_LIMIT = 100
 # subgenre ids are RYM slugs ("bebop", "hard bop"), so no collision.
 ALL_ALBUMS_SEGMENT = "_all"
 
+# Hide Tidal-only rows by default.  Beyond being a taste preference this
+# removes dead ends: a Tidal-only album's /tracks endpoint answers with an
+# empty list, so drilling into one lands on a blank arc list.
+HIDE_TIDAL_DEFAULT = True
+
 ROOT_CATEGORIES = [
     {"type": "category", "name": "Artists", "id": "artists",
      "path": "artists", "icon": "microphone-stage", "color": "#FD79A8"},
@@ -143,16 +148,18 @@ class BeotoneSource(SourceBase):
 
         if category == "artists":
             if item_id is None:
-                artists = await self._get("/api/library/artists")
+                artists = self._drop_tidal(
+                    await self._get("/api/library/artists"))
                 return self._listing("Artists", "artists", "", [
                     self._artist_item(a) for a in artists])
-            albums = await self._artist_albums(item_id)
+            albums = self._drop_tidal(await self._artist_albums(item_id))
             return self._listing(unquote(item_id), path, "artists", [
                 self._album_item(a) for a in albums])
 
         if category == "albums":
             if item_id is None:
-                albums = await self._get("/api/library/albums")
+                albums = self._drop_tidal(
+                    await self._get("/api/library/albums"))
                 return self._listing("Albums", "albums", "", [
                     self._album_item(a) for a in albums])
             tracks = await self._get(f"/api/library/albums/{item_id}/tracks")
@@ -170,8 +177,8 @@ class BeotoneSource(SourceBase):
             return await self._browse_genre_albums(item_id, sub_id, path)
 
         if category == "recent":
-            albums = await self._get("/api/library/recent",
-                                     limit=RECENT_LIMIT)
+            albums = self._drop_tidal(
+                await self._get("/api/library/recent", limit=RECENT_LIMIT))
             return self._listing("Recently added", "recent", "", [
                 self._album_item(a) for a in albums])
 
@@ -259,7 +266,8 @@ class BeotoneSource(SourceBase):
         — there is no nested route.
         """
         target = genre_id if sub_id == ALL_ALBUMS_SEGMENT else sub_id
-        albums = await self._get(f"/api/genres/{target}/albums")
+        albums = self._drop_tidal(
+            await self._get(f"/api/genres/{target}/albums"))
         label = unquote(genre_id if sub_id == ALL_ALBUMS_SEGMENT else sub_id)
         return self._listing(self._title(label), path, f"genres/{genre_id}",
                              [self._album_item(a) for a in albums])
@@ -317,6 +325,22 @@ class BeotoneSource(SourceBase):
         value clearly isn't already.
         """
         return value if value[:1].isupper() else value.capitalize()
+
+    def _drop_tidal(self, rows: list) -> list:
+        """Remove Tidal-only albums/artists when ``beotone.hide_tidal``.
+
+        ``source`` is ``"local" | "tidal" | "both"``.  ``"both"`` exists in
+        the local library as well, so it stays — only ``"tidal"`` is
+        dropped.  A missing field is treated as local (Beotone omits it on
+        some endpoints).
+
+        On the reference library this hides 1399 of 2170 albums and 637 of
+        801 artists, and with them the Tidal-only albums whose /tracks
+        endpoint returns nothing.
+        """
+        if not cfg("beotone", "hide_tidal", default=HIDE_TIDAL_DEFAULT):
+            return rows
+        return [r for r in rows if (r.get("source") or "local") != "tidal"]
 
     async def _get(self, path: str, **params) -> list:
         """GET a Beotone list endpoint, capped and shape-normalised.
