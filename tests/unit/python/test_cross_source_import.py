@@ -43,6 +43,7 @@ PLAYER_MODULES = [
     "players.local",
     "players.bluesound",
     "players.music_assistant_player",
+    "players.beotone",
 ]
 
 OPTIONAL_MODULES = {
