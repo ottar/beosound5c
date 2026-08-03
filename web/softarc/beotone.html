@@ -59,6 +59,9 @@
 
             // Albums and genres show cover art; artists, subgenres and
             // tracks stay text-only, matching the Music Assistant source.
+            // `cover` must be set for the artwork to render at all — the arc
+            // list hides .item-image-wrap unless the row is .arc-cover.
+            if (item.cover) mapped.cover = true;
             if (item.image && item.cover) {
                 mapped.image = item.image;
             } else if (item.type === 'track') {
