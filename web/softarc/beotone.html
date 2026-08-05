@@ -58,10 +58,11 @@
                 _btImage: item.image || '',
             };
 
-            // Albums and genres show cover art; artists, subgenres and
-            // tracks stay text-only, matching the Music Assistant source.
-            // `cover` must be set for the artwork to render at all — the arc
-            // list hides .item-image-wrap unless the row is .arc-cover.
+            // Albums and genres show cover art, artists a round portrait (see
+            // below); subgenres and tracks stay text-only, matching the Music
+            // Assistant source. `cover` must be set for the artwork to render
+            // at all — the arc list hides .item-image-wrap unless the row is
+            // .arc-cover.
             if (item.cover) mapped.cover = true;
             if (item.image && item.cover) {
                 mapped.image = item.image;
@@ -80,6 +81,21 @@
             } else {
                 mapped.icon = 'vinyl-record';
                 mapped.color = '#FD79A8';
+            }
+
+            // Artists get a round thumbnail, same as the MUSIC source. Beotone
+            // sends them with cover:false, so the row opts in here. The photo
+            // has to clear the mic icon assigned above: createImageElement
+            // checks `icon` first and would never look at `image`. Artists
+            // without artwork keep the icon.
+            if (item.media_type === 'artist') {
+                mapped.cover = true;
+                mapped.avatar = true;
+                if (item.image) {
+                    mapped.image = item.image;
+                    delete mapped.icon;
+                    delete mapped.color;
+                }
             }
             return mapped;
         }

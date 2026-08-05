@@ -97,6 +97,20 @@
             // (other MUSIC lists stay text-only like the original).
             if (item.cover) mapped.cover = true;
 
+            // Artists get a round thumbnail left of the name — a portrait, not
+            // a sleeve, so the shape says "person" before the text is read.
+            // The service sends artists with cover:false (they were text-only),
+            // so the row opts itself in here. No photo in the library means a
+            // mic icon rather than the generic folder the branch above picks.
+            if (item.media_type === 'artist') {
+                mapped.cover = true;
+                mapped.avatar = true;
+                if (!mapped.image) {
+                    mapped.icon = 'microphone-stage';
+                    mapped.color = '#FD79A8';   // the Artists category colour
+                }
+            }
+
             return mapped;
         }
 

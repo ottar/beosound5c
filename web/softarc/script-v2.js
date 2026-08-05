@@ -1372,6 +1372,8 @@ class ArcList {
             if (item.header) className += ' arc-header';
             // Row with a small cover left of the text (Discover items)
             if (item.cover) className += ' arc-cover';
+            // …and that cover is round (artists)
+            if (item.avatar) className += ' arc-avatar';
             // Actionable detection (blue highlight on GO-able items)
             if (this.isActionable(item)) className += ' actionable';
             if (navigatable) className += ' navigatable';

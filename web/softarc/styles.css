@@ -108,11 +108,16 @@ body {
     line-height: 1.2;
 }
 
-/* Selected items - both playlists and tracks */
+/* Selected item — the list's focal point.
+   Emphasis is size + brightness only, no accent colour: the accent is
+   already spoken for by the laser dot, the menu arc and .arc-header, and a
+   third meaning would blur all of them. Size and weight flip on the class
+   change (never transitioned — see the .item-name note above), so the step
+   is instant and cannot smear mid-scroll. */
 .item-name.selected {
     color: var(--text-primary) !important;
     font-size: var(--fs-arc-item-selected) !important;
-    font-weight: bold;
+    font-weight: 700;
 }
 
 /* Discover section headers — a distinct label row, not a big selected title.
@@ -128,9 +133,14 @@ body {
     color: rgba(var(--accent-rgb), 0.95) !important;
 }
 
-/* Unselected items - both playlists and tracks */
+/* Unselected items — held back so the selection reads at sofa distance.
+   The rows used to be full white like the selected one, which left bold as
+   the only cue; on a 1024x768 panel a few metres away that is not enough.
+   Dimming (not shrinking further) does the work: the arc's own scale
+   falloff is deliberately near-flat, and 0.55 alpha still leaves the list
+   comfortably legible. */
 .item-name.unselected {
-    color: var(--text-primary) !important; /* Always full bright white */
+    color: rgba(var(--text-primary-rgb), 0.55) !important;
     font-size: var(--fs-arc-item-unselected) !important;
     font-weight: normal;
 }
@@ -206,6 +216,22 @@ body {
 .arc-item.arc-cover .item-image-wrap.stack::before,
 .arc-item.arc-cover .item-image-wrap.stack::after {
     display: none;
+}
+
+/* Artist rows: the same small thumbnail, round. Sleeves are square and
+   people are round — the shape carries the distinction before the name is
+   read, which matters in Discover where artists sit between albums and
+   tracks. Only the radius changes; sizing stays on .arc-cover above.
+   `overflow:hidden` on the wrap is what clips a non-square photo (MA serves
+   plenty of 4:5 artist shots) — object-fit alone leaves the corners square
+   on the icon variant, which paints its own background. */
+.arc-item.arc-avatar .item-image-wrap {
+    overflow: hidden;
+    border-radius: 50%;
+}
+.arc-item.arc-avatar .item-image,
+.arc-item.arc-avatar .item-overlay {
+    border-radius: 50%;
 }
 
 .item-image-wrap .item-image {
