@@ -62,6 +62,28 @@ immediately. To apply:
 `tee/cat /etc/beosound5c/{config.json,secrets.env}`, reconcile and post-update;
 general sudo needs a password.
 
+## Working in a browser (demo mode)
+
+`cd web && python3 -m http.server` serves a working UI with no services behind
+it: `js/demo-backend.js` intercepts `fetch` and answers the menu, now-playing
+and per-source browse requests from `web/json/demo/`. It switches itself on
+whenever the page is *not* served over plain HTTP on port 80 — i.e. never on
+the device — and `?demo=false` forces it off. Anything it doesn't mock fails
+exactly as it does with that service stopped, so this exercises the real UI,
+not a parallel mock. Ported from upstream v0.9.5.
+
+- MUSIC and BEOTONE browse real captured data. Re-capture from the running
+  device with `python3 tools/capture-demo-data.py` (needs the source services
+  up; it trims each level and follows a few drill-downs). The other sources'
+  demo content is synthesised by `tools/gen-demo-data.py`.
+- Input comes from `js/dummy-hardware.js`, which `ws-dispatcher.js` starts
+  whenever the real hardware WS (:8765) is unreachable: ↑/↓ = nav wheel,
+  Enter/Space = GO, PageUp/PageDown (or +/−) = volume wheel, Esc = power,
+  mouse = laser.
+- Good for browse logic, view wiring and arc behaviour. **Geometry and
+  look-and-feel still get verified on the device** — the browser is not
+  1024×768, has no wheel rim to trim against, and no laser.
+
 ## Hardware / UI notes
 
 - Display is exactly **1024×768** (HDMI-1). The physical wheel's on-screen

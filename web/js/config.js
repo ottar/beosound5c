@@ -94,8 +94,18 @@ const AppConfig = {
         }
     }
 
-    // Try deployed config first, then dev fallback
-    var paths = ['/json/config.json', '/config/default.json'];
+    // Try the deployed config first, then the repo default.
+    //
+    // Relative, not absolute: the documented dev command serves web/ as the
+    // document root (`cd web && python3 -m http.server`), where /config/ does
+    // not exist — absolute paths made both reads 404 and left the UI on its
+    // built-in defaults. Softarc pages live one level down, hence the ../.
+    var up = location.pathname.indexOf('/softarc/') !== -1 ? '../' : '';
+    var paths = [
+        up + 'json/config.json',        // deployed device config
+        up + 'json/demo/config.json',   // browser demo / local dev
+        up + '../config/default.json',  // repo checkout served from the root
+    ];
     var loaded = false;
     for (var i = 0; i < paths.length && !loaded; i++) {
         try {
@@ -120,6 +130,35 @@ const AppConfig = {
     if (urlParams.get('demo') === 'true') {
         AppConfig.demo.enabled = true;
         console.log('[CONFIG] Demo mode enabled via URL parameter');
+        return;
+    }
+    if (urlParams.get('demo') === 'false') return;   // escape hatch
+
+    // No beo-* services behind this page? Then it is a dev server, and the UI
+    // should show the bundled demo content (js/demo-backend.js) rather than an
+    // empty arc. A device serves the UI from beo-http on port 80, so anything
+    // else is a static server. The protocol check matters as much as the port:
+    // on https the port is empty too.
+    //
+    // Softarc pages inherit this via the same check — they load config.js too.
+    const port = location.port;
+    const servedByDevice = location.protocol === 'http:' && (port === '' || port === '80');
+    if (!servedByDevice && location.protocol !== 'file:') {
+        AppConfig.demo.enabled = true;
+        console.log(`[CONFIG] Demo mode enabled (${location.protocol}//${location.host})`);
+        return;
+    }
+
+    // Child frames (softarc pages) inherit from the shell that embedded them.
+    // Belt and braces: the shell may have been opened with ?demo=true, which
+    // its iframes don't carry.
+    try {
+        if (window.parent !== window && window.parent.AppConfig?.demo?.enabled) {
+            AppConfig.demo.enabled = true;
+            console.log('[CONFIG] Demo mode inherited from parent frame');
+        }
+    } catch (e) {
+        /* cross-origin parent — nothing to inherit */
     }
 })();
 

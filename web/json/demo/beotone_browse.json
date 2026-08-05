@@ -1,0 +1,1859 @@
+{
+ "_comment": "Hand-authored placeholder — beo-source-beotone was not running when the demo data was captured. Run tools/capture-demo-data.py --source beotone with the service up to replace this with a real dump. Shapes mirror services/sources/beotone/service.py.",
+ "": {
+  "path": "",
+  "parent": null,
+  "name": "Beotone",
+  "items": [
+   {
+    "type": "category",
+    "name": "Artists",
+    "id": "artists",
+    "path": "artists",
+    "icon": "microphone-stage",
+    "color": "#FD79A8"
+   },
+   {
+    "type": "category",
+    "name": "Albums",
+    "id": "albums",
+    "path": "albums",
+    "icon": "vinyl-record",
+    "color": "#74B9FF"
+   },
+   {
+    "type": "category",
+    "name": "Genres",
+    "id": "genres",
+    "path": "genres",
+    "icon": "music-notes",
+    "color": "#F9CA24"
+   },
+   {
+    "type": "category",
+    "name": "Recently added",
+    "id": "recent",
+    "path": "recent",
+    "icon": "compass",
+    "color": "#00CEC9"
+   },
+   {
+    "type": "category",
+    "name": "Most played",
+    "id": "most-played",
+    "path": "most-played",
+    "icon": "playlist",
+    "color": "#A29BFE"
+   }
+  ]
+ },
+ "artists": {
+  "path": "artists",
+  "parent": "",
+  "name": "Artists",
+  "items": [
+   {
+    "type": "category",
+    "name": "Miles Davis",
+    "id": "Miles Davis",
+    "path": "artists/Miles%20Davis",
+    "uri": "beotone://artist/Miles%20Davis",
+    "subtitle": "3 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "artist",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "John Coltrane",
+    "id": "John Coltrane",
+    "path": "artists/John%20Coltrane",
+    "uri": "beotone://artist/John%20Coltrane",
+    "subtitle": "3 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "artist",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Keith Jarrett",
+    "id": "Keith Jarrett",
+    "path": "artists/Keith%20Jarrett",
+    "uri": "beotone://artist/Keith%20Jarrett",
+    "subtitle": "1 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "artist",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Steve Reich",
+    "id": "Steve Reich",
+    "path": "artists/Steve%20Reich",
+    "uri": "beotone://artist/Steve%20Reich",
+    "subtitle": "1 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "artist",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Aphex Twin",
+    "id": "Aphex Twin",
+    "path": "artists/Aphex%20Twin",
+    "uri": "beotone://artist/Aphex%20Twin",
+    "subtitle": "1 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "artist",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Arvo Pärt",
+    "id": "Arvo Pärt",
+    "path": "artists/Arvo%20Pärt",
+    "uri": "beotone://artist/Arvo%20Pärt",
+    "subtitle": "1 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "artist",
+    "provider": "local"
+   }
+  ]
+ },
+ "albums": {
+  "path": "albums",
+  "parent": "",
+  "name": "Albums",
+  "items": [
+   {
+    "type": "category",
+    "name": "Bitches Brew",
+    "id": "bitches-brew",
+    "path": "albums/bitches-brew",
+    "uri": "beotone://album/bitches-brew",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjA1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjQ1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPkJJVENIRVMgQlJFVzwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Kind of Blue",
+    "id": "kind-of-blue",
+    "path": "albums/kind-of-blue",
+    "uri": "beotone://album/kind-of-blue",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTkwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjMwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPktJTkQgT0YgQkxVRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "A Love Supreme",
+    "id": "a-love-supreme",
+    "path": "albums/a-love-supreme",
+    "uri": "beotone://album/a-love-supreme",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjUsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg2NSw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5BIExPVkUgU1VQUkVNRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5Kb2huIENvbHRyYW5lPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Giant Steps",
+    "id": "giant-steps",
+    "path": "albums/giant-steps",
+    "uri": "beotone://album/giant-steps",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woNDAsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg4MCw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5HSUFOVCBTVEVQUzwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5Kb2huIENvbHRyYW5lPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "The Köln Concert",
+    "id": "the-koln-concert",
+    "path": "albums/the-koln-concert",
+    "uri": "beotone://album/the-koln-concert",
+    "subtitle": "Keith Jarrett",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTQ1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMTg1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlRIRSBLw5ZMTiBDT05DRVJUPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNTglIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LC43KSIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiPktlaXRoIEphcnJldHQ8L3RleHQ+PC9zdmc+",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Music for 18 Musicians",
+    "id": "music-for-18",
+    "path": "albums/music-for-18",
+    "uri": "beotone://album/music-for-18",
+    "subtitle": "Steve Reich",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjY1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMzA1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPk1VU0lDIEZPUiAxOCBNVVNJQ0lBTlM8L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI1OCUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjcpIiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+U3RldmUgUmVpY2g8L3RleHQ+PC9zdmc+",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Selected Ambient Works 85–92",
+    "id": "selected-ambient",
+    "path": "albums/selected-ambient",
+    "uri": "beotone://album/selected-ambient",
+    "subtitle": "Aphex Twin",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMzAwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMzQwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlNFTEVDVEVEIEFNQklFTlQgV09SS1MgODXigJM5MjwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5BcGhleCBUd2luPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Spiegel im Spiegel",
+    "id": "spiegel-im-spiegel",
+    "path": "albums/spiegel-im-spiegel",
+    "uri": "beotone://album/spiegel-im-spiegel",
+    "subtitle": "Arvo Pärt",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjIwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjYwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlNQSUVHRUwgSU0gU1BJRUdFTDwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5BcnZvIFDDpHJ0PC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Blue Train",
+    "id": "blue-train",
+    "path": "albums/blue-train",
+    "uri": "beotone://album/blue-train",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjEwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjUwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPkJMVUUgVFJBSU48L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI1OCUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjcpIiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+Sm9obiBDb2x0cmFuZTwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "In a Silent Way",
+    "id": "in-a-silent-way",
+    "path": "albums/in-a-silent-way",
+    "uri": "beotone://album/in-a-silent-way",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTAwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMTQwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPklOIEEgU0lMRU5UIFdBWTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "recent": {
+  "path": "recent",
+  "parent": "",
+  "name": "Recently added",
+  "items": [
+   {
+    "type": "category",
+    "name": "Bitches Brew",
+    "id": "bitches-brew",
+    "path": "albums/bitches-brew",
+    "uri": "beotone://album/bitches-brew",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjA1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjQ1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPkJJVENIRVMgQlJFVzwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Kind of Blue",
+    "id": "kind-of-blue",
+    "path": "albums/kind-of-blue",
+    "uri": "beotone://album/kind-of-blue",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTkwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjMwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPktJTkQgT0YgQkxVRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "A Love Supreme",
+    "id": "a-love-supreme",
+    "path": "albums/a-love-supreme",
+    "uri": "beotone://album/a-love-supreme",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjUsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg2NSw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5BIExPVkUgU1VQUkVNRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5Kb2huIENvbHRyYW5lPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Giant Steps",
+    "id": "giant-steps",
+    "path": "albums/giant-steps",
+    "uri": "beotone://album/giant-steps",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woNDAsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg4MCw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5HSUFOVCBTVEVQUzwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5Kb2huIENvbHRyYW5lPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "The Köln Concert",
+    "id": "the-koln-concert",
+    "path": "albums/the-koln-concert",
+    "uri": "beotone://album/the-koln-concert",
+    "subtitle": "Keith Jarrett",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTQ1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMTg1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlRIRSBLw5ZMTiBDT05DRVJUPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNTglIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LC43KSIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiPktlaXRoIEphcnJldHQ8L3RleHQ+PC9zdmc+",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Music for 18 Musicians",
+    "id": "music-for-18",
+    "path": "albums/music-for-18",
+    "uri": "beotone://album/music-for-18",
+    "subtitle": "Steve Reich",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjY1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMzA1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPk1VU0lDIEZPUiAxOCBNVVNJQ0lBTlM8L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI1OCUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjcpIiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+U3RldmUgUmVpY2g8L3RleHQ+PC9zdmc+",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "most-played": {
+  "path": "most-played",
+  "parent": "",
+  "name": "Most played",
+  "items": [
+   {
+    "type": "category",
+    "name": "Kind of Blue",
+    "id": "kind-of-blue",
+    "path": "albums/kind-of-blue",
+    "uri": "beotone://album/kind-of-blue",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTkwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjMwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPktJTkQgT0YgQkxVRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "A Love Supreme",
+    "id": "a-love-supreme",
+    "path": "albums/a-love-supreme",
+    "uri": "beotone://album/a-love-supreme",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjUsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg2NSw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5BIExPVkUgU1VQUkVNRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5Kb2huIENvbHRyYW5lPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "The Köln Concert",
+    "id": "the-koln-concert",
+    "path": "albums/the-koln-concert",
+    "uri": "beotone://album/the-koln-concert",
+    "subtitle": "Keith Jarrett",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTQ1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMTg1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlRIRSBLw5ZMTiBDT05DRVJUPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNTglIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LC43KSIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiPktlaXRoIEphcnJldHQ8L3RleHQ+PC9zdmc+",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Blue Train",
+    "id": "blue-train",
+    "path": "albums/blue-train",
+    "uri": "beotone://album/blue-train",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjEwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjUwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPkJMVUUgVFJBSU48L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI1OCUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjcpIiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+Sm9obiBDb2x0cmFuZTwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres": {
+  "path": "genres",
+  "parent": "",
+  "name": "Genres",
+  "items": [
+   {
+    "type": "category",
+    "name": "Jazz",
+    "id": "jazz",
+    "path": "genres/jazz",
+    "uri": "",
+    "subtitle": "6 albums",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMzAsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg3MCw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5KQVpaPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNTglIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LC43KSIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiPjYgYWxidW1zPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "genre",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Classical Music",
+    "id": "classical music",
+    "path": "genres/classical%20music",
+    "uri": "",
+    "subtitle": "2 albums",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjIwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjYwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPkNMQVNTSUNBTCBNVVNJQzwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj4yIGFsYnVtczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "genre",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Electronic",
+    "id": "electronic",
+    "path": "genres/electronic",
+    "uri": "",
+    "subtitle": "1 albums",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMzAwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMzQwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPkVMRUNUUk9OSUM8L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI1OCUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjcpIiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+MSBhbGJ1bXM8L3RleHQ+PC9zdmc+",
+    "cover": true,
+    "media_type": "genre",
+    "provider": "local"
+   }
+  ]
+ },
+ "albums/bitches-brew": {
+  "path": "albums/bitches-brew",
+  "parent": "albums",
+  "name": "Bitches Brew",
+  "items": [
+   {
+    "type": "track",
+    "name": "Pharaoh's Dance",
+    "id": "101",
+    "uri": "beotone://track/101",
+    "parent_uri": "beotone://album/bitches-brew",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 300000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Bitches Brew",
+    "id": "102",
+    "uri": "beotone://track/102",
+    "parent_uri": "beotone://album/bitches-brew",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 340000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Spanish Key",
+    "id": "103",
+    "uri": "beotone://track/103",
+    "parent_uri": "beotone://album/bitches-brew",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 380000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "John McLaughlin",
+    "id": "104",
+    "uri": "beotone://track/104",
+    "parent_uri": "beotone://album/bitches-brew",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 420000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Miles Runs the Voodoo Down",
+    "id": "105",
+    "uri": "beotone://track/105",
+    "parent_uri": "beotone://album/bitches-brew",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 180000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Sanctuary",
+    "id": "106",
+    "uri": "beotone://track/106",
+    "parent_uri": "beotone://album/bitches-brew",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 220000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   }
+  ]
+ },
+ "albums/kind-of-blue": {
+  "path": "albums/kind-of-blue",
+  "parent": "albums",
+  "name": "Kind of Blue",
+  "items": [
+   {
+    "type": "track",
+    "name": "So What",
+    "id": "107",
+    "uri": "beotone://track/107",
+    "parent_uri": "beotone://album/kind-of-blue",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 260000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Freddie Freeloader",
+    "id": "108",
+    "uri": "beotone://track/108",
+    "parent_uri": "beotone://album/kind-of-blue",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 300000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Blue in Green",
+    "id": "109",
+    "uri": "beotone://track/109",
+    "parent_uri": "beotone://album/kind-of-blue",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 340000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "All Blues",
+    "id": "110",
+    "uri": "beotone://track/110",
+    "parent_uri": "beotone://album/kind-of-blue",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 380000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Flamenco Sketches",
+    "id": "111",
+    "uri": "beotone://track/111",
+    "parent_uri": "beotone://album/kind-of-blue",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 420000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   }
+  ]
+ },
+ "albums/a-love-supreme": {
+  "path": "albums/a-love-supreme",
+  "parent": "albums",
+  "name": "A Love Supreme",
+  "items": [
+   {
+    "type": "track",
+    "name": "Acknowledgement",
+    "id": "112",
+    "uri": "beotone://track/112",
+    "parent_uri": "beotone://album/a-love-supreme",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 180000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Resolution",
+    "id": "113",
+    "uri": "beotone://track/113",
+    "parent_uri": "beotone://album/a-love-supreme",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 220000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Pursuance",
+    "id": "114",
+    "uri": "beotone://track/114",
+    "parent_uri": "beotone://album/a-love-supreme",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 260000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Psalm",
+    "id": "115",
+    "uri": "beotone://track/115",
+    "parent_uri": "beotone://album/a-love-supreme",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 300000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   }
+  ]
+ },
+ "albums/giant-steps": {
+  "path": "albums/giant-steps",
+  "parent": "albums",
+  "name": "Giant Steps",
+  "items": [
+   {
+    "type": "track",
+    "name": "Giant Steps",
+    "id": "116",
+    "uri": "beotone://track/116",
+    "parent_uri": "beotone://album/giant-steps",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 340000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Cousin Mary",
+    "id": "117",
+    "uri": "beotone://track/117",
+    "parent_uri": "beotone://album/giant-steps",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 380000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Countdown",
+    "id": "118",
+    "uri": "beotone://track/118",
+    "parent_uri": "beotone://album/giant-steps",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 420000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Spiral",
+    "id": "119",
+    "uri": "beotone://track/119",
+    "parent_uri": "beotone://album/giant-steps",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 180000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Syeeda's Song Flute",
+    "id": "120",
+    "uri": "beotone://track/120",
+    "parent_uri": "beotone://album/giant-steps",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 220000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Naima",
+    "id": "121",
+    "uri": "beotone://track/121",
+    "parent_uri": "beotone://album/giant-steps",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 260000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   }
+  ]
+ },
+ "albums/the-koln-concert": {
+  "path": "albums/the-koln-concert",
+  "parent": "albums",
+  "name": "The Köln Concert",
+  "items": [
+   {
+    "type": "track",
+    "name": "Part I",
+    "id": "122",
+    "uri": "beotone://track/122",
+    "parent_uri": "beotone://album/the-koln-concert",
+    "subtitle": "Keith Jarrett",
+    "image": "",
+    "duration": 300000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Part II a",
+    "id": "123",
+    "uri": "beotone://track/123",
+    "parent_uri": "beotone://album/the-koln-concert",
+    "subtitle": "Keith Jarrett",
+    "image": "",
+    "duration": 340000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Part II b",
+    "id": "124",
+    "uri": "beotone://track/124",
+    "parent_uri": "beotone://album/the-koln-concert",
+    "subtitle": "Keith Jarrett",
+    "image": "",
+    "duration": 380000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Part II c",
+    "id": "125",
+    "uri": "beotone://track/125",
+    "parent_uri": "beotone://album/the-koln-concert",
+    "subtitle": "Keith Jarrett",
+    "image": "",
+    "duration": 420000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   }
+  ]
+ },
+ "albums/music-for-18": {
+  "path": "albums/music-for-18",
+  "parent": "albums",
+  "name": "Music for 18 Musicians",
+  "items": [
+   {
+    "type": "track",
+    "name": "Pulses",
+    "id": "126",
+    "uri": "beotone://track/126",
+    "parent_uri": "beotone://album/music-for-18",
+    "subtitle": "Steve Reich",
+    "image": "",
+    "duration": 180000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Section I",
+    "id": "127",
+    "uri": "beotone://track/127",
+    "parent_uri": "beotone://album/music-for-18",
+    "subtitle": "Steve Reich",
+    "image": "",
+    "duration": 220000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Section II",
+    "id": "128",
+    "uri": "beotone://track/128",
+    "parent_uri": "beotone://album/music-for-18",
+    "subtitle": "Steve Reich",
+    "image": "",
+    "duration": 260000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Section IIIA",
+    "id": "129",
+    "uri": "beotone://track/129",
+    "parent_uri": "beotone://album/music-for-18",
+    "subtitle": "Steve Reich",
+    "image": "",
+    "duration": 300000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Sections VI–XI",
+    "id": "130",
+    "uri": "beotone://track/130",
+    "parent_uri": "beotone://album/music-for-18",
+    "subtitle": "Steve Reich",
+    "image": "",
+    "duration": 340000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   }
+  ]
+ },
+ "albums/selected-ambient": {
+  "path": "albums/selected-ambient",
+  "parent": "albums",
+  "name": "Selected Ambient Works 85–92",
+  "items": [
+   {
+    "type": "track",
+    "name": "Xtal",
+    "id": "131",
+    "uri": "beotone://track/131",
+    "parent_uri": "beotone://album/selected-ambient",
+    "subtitle": "Aphex Twin",
+    "image": "",
+    "duration": 380000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Tha",
+    "id": "132",
+    "uri": "beotone://track/132",
+    "parent_uri": "beotone://album/selected-ambient",
+    "subtitle": "Aphex Twin",
+    "image": "",
+    "duration": 420000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Pulsewidth",
+    "id": "133",
+    "uri": "beotone://track/133",
+    "parent_uri": "beotone://album/selected-ambient",
+    "subtitle": "Aphex Twin",
+    "image": "",
+    "duration": 180000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Ageispolis",
+    "id": "134",
+    "uri": "beotone://track/134",
+    "parent_uri": "beotone://album/selected-ambient",
+    "subtitle": "Aphex Twin",
+    "image": "",
+    "duration": 220000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "i",
+    "id": "135",
+    "uri": "beotone://track/135",
+    "parent_uri": "beotone://album/selected-ambient",
+    "subtitle": "Aphex Twin",
+    "image": "",
+    "duration": 260000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Green Calx",
+    "id": "136",
+    "uri": "beotone://track/136",
+    "parent_uri": "beotone://album/selected-ambient",
+    "subtitle": "Aphex Twin",
+    "image": "",
+    "duration": 300000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Heliosphan",
+    "id": "137",
+    "uri": "beotone://track/137",
+    "parent_uri": "beotone://album/selected-ambient",
+    "subtitle": "Aphex Twin",
+    "image": "",
+    "duration": 340000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   }
+  ]
+ },
+ "albums/spiegel-im-spiegel": {
+  "path": "albums/spiegel-im-spiegel",
+  "parent": "albums",
+  "name": "Spiegel im Spiegel",
+  "items": [
+   {
+    "type": "track",
+    "name": "Spiegel im Spiegel",
+    "id": "138",
+    "uri": "beotone://track/138",
+    "parent_uri": "beotone://album/spiegel-im-spiegel",
+    "subtitle": "Arvo Pärt",
+    "image": "",
+    "duration": 380000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Fratres",
+    "id": "139",
+    "uri": "beotone://track/139",
+    "parent_uri": "beotone://album/spiegel-im-spiegel",
+    "subtitle": "Arvo Pärt",
+    "image": "",
+    "duration": 420000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Cantus in Memoriam",
+    "id": "140",
+    "uri": "beotone://track/140",
+    "parent_uri": "beotone://album/spiegel-im-spiegel",
+    "subtitle": "Arvo Pärt",
+    "image": "",
+    "duration": 180000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Für Alina",
+    "id": "141",
+    "uri": "beotone://track/141",
+    "parent_uri": "beotone://album/spiegel-im-spiegel",
+    "subtitle": "Arvo Pärt",
+    "image": "",
+    "duration": 220000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   }
+  ]
+ },
+ "albums/blue-train": {
+  "path": "albums/blue-train",
+  "parent": "albums",
+  "name": "Blue Train",
+  "items": [
+   {
+    "type": "track",
+    "name": "Blue Train",
+    "id": "142",
+    "uri": "beotone://track/142",
+    "parent_uri": "beotone://album/blue-train",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 260000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Moment's Notice",
+    "id": "143",
+    "uri": "beotone://track/143",
+    "parent_uri": "beotone://album/blue-train",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 300000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Locomotion",
+    "id": "144",
+    "uri": "beotone://track/144",
+    "parent_uri": "beotone://album/blue-train",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 340000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "I'm Old Fashioned",
+    "id": "145",
+    "uri": "beotone://track/145",
+    "parent_uri": "beotone://album/blue-train",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 380000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "Lazy Bird",
+    "id": "146",
+    "uri": "beotone://track/146",
+    "parent_uri": "beotone://album/blue-train",
+    "subtitle": "John Coltrane",
+    "image": "",
+    "duration": 420000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   }
+  ]
+ },
+ "albums/in-a-silent-way": {
+  "path": "albums/in-a-silent-way",
+  "parent": "albums",
+  "name": "In a Silent Way",
+  "items": [
+   {
+    "type": "track",
+    "name": "Shhh / Peaceful",
+    "id": "147",
+    "uri": "beotone://track/147",
+    "parent_uri": "beotone://album/in-a-silent-way",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 180000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   },
+   {
+    "type": "track",
+    "name": "In a Silent Way / It's About That Time",
+    "id": "148",
+    "uri": "beotone://track/148",
+    "parent_uri": "beotone://album/in-a-silent-way",
+    "subtitle": "Miles Davis",
+    "image": "",
+    "duration": 220000,
+    "radio": false,
+    "cover": false,
+    "media_type": "track",
+    "provider": "local"
+   }
+  ]
+ },
+ "artists/Miles%20Davis": {
+  "path": "artists/Miles%20Davis",
+  "parent": "artists",
+  "name": "Miles Davis",
+  "items": [
+   {
+    "type": "category",
+    "name": "Bitches Brew",
+    "id": "bitches-brew",
+    "path": "albums/bitches-brew",
+    "uri": "beotone://album/bitches-brew",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjA1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjQ1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPkJJVENIRVMgQlJFVzwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Kind of Blue",
+    "id": "kind-of-blue",
+    "path": "albums/kind-of-blue",
+    "uri": "beotone://album/kind-of-blue",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTkwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjMwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPktJTkQgT0YgQkxVRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "In a Silent Way",
+    "id": "in-a-silent-way",
+    "path": "albums/in-a-silent-way",
+    "uri": "beotone://album/in-a-silent-way",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTAwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMTQwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPklOIEEgU0lMRU5UIFdBWTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "artists/John%20Coltrane": {
+  "path": "artists/John%20Coltrane",
+  "parent": "artists",
+  "name": "John Coltrane",
+  "items": [
+   {
+    "type": "category",
+    "name": "A Love Supreme",
+    "id": "a-love-supreme",
+    "path": "albums/a-love-supreme",
+    "uri": "beotone://album/a-love-supreme",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjUsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg2NSw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5BIExPVkUgU1VQUkVNRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5Kb2huIENvbHRyYW5lPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Giant Steps",
+    "id": "giant-steps",
+    "path": "albums/giant-steps",
+    "uri": "beotone://album/giant-steps",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woNDAsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg4MCw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5HSUFOVCBTVEVQUzwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5Kb2huIENvbHRyYW5lPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Blue Train",
+    "id": "blue-train",
+    "path": "albums/blue-train",
+    "uri": "beotone://album/blue-train",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjEwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjUwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPkJMVUUgVFJBSU48L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI1OCUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjcpIiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+Sm9obiBDb2x0cmFuZTwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "artists/Keith%20Jarrett": {
+  "path": "artists/Keith%20Jarrett",
+  "parent": "artists",
+  "name": "Keith Jarrett",
+  "items": [
+   {
+    "type": "category",
+    "name": "The Köln Concert",
+    "id": "the-koln-concert",
+    "path": "albums/the-koln-concert",
+    "uri": "beotone://album/the-koln-concert",
+    "subtitle": "Keith Jarrett",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTQ1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMTg1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlRIRSBLw5ZMTiBDT05DRVJUPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNTglIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LC43KSIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiPktlaXRoIEphcnJldHQ8L3RleHQ+PC9zdmc+",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "artists/Steve%20Reich": {
+  "path": "artists/Steve%20Reich",
+  "parent": "artists",
+  "name": "Steve Reich",
+  "items": [
+   {
+    "type": "category",
+    "name": "Music for 18 Musicians",
+    "id": "music-for-18",
+    "path": "albums/music-for-18",
+    "uri": "beotone://album/music-for-18",
+    "subtitle": "Steve Reich",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjY1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMzA1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPk1VU0lDIEZPUiAxOCBNVVNJQ0lBTlM8L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI1OCUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjcpIiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+U3RldmUgUmVpY2g8L3RleHQ+PC9zdmc+",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "artists/Aphex%20Twin": {
+  "path": "artists/Aphex%20Twin",
+  "parent": "artists",
+  "name": "Aphex Twin",
+  "items": [
+   {
+    "type": "category",
+    "name": "Selected Ambient Works 85–92",
+    "id": "selected-ambient",
+    "path": "albums/selected-ambient",
+    "uri": "beotone://album/selected-ambient",
+    "subtitle": "Aphex Twin",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMzAwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMzQwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlNFTEVDVEVEIEFNQklFTlQgV09SS1MgODXigJM5MjwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5BcGhleCBUd2luPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "artists/Arvo%20Pärt": {
+  "path": "artists/Arvo%20Pärt",
+  "parent": "artists",
+  "name": "Arvo Pärt",
+  "items": [
+   {
+    "type": "category",
+    "name": "Spiegel im Spiegel",
+    "id": "spiegel-im-spiegel",
+    "path": "albums/spiegel-im-spiegel",
+    "uri": "beotone://album/spiegel-im-spiegel",
+    "subtitle": "Arvo Pärt",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjIwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjYwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlNQSUVHRUwgSU0gU1BJRUdFTDwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5BcnZvIFDDpHJ0PC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/jazz": {
+  "path": "genres/jazz",
+  "parent": "genres",
+  "name": "Jazz",
+  "items": [
+   {
+    "type": "track",
+    "name": "Play Jazz",
+    "id": "jazz-play",
+    "uri": "beotone://genre/jazz",
+    "parent_uri": "",
+    "subtitle": "Shuffled mix",
+    "image": "",
+    "duration": 0,
+    "radio": false,
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "All albums",
+    "id": "jazz-all",
+    "path": "genres/jazz/_all",
+    "uri": "",
+    "subtitle": "6 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Modal jazz",
+    "id": "modal jazz",
+    "path": "genres/jazz/modal%20jazz",
+    "uri": "",
+    "subtitle": "3 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Hard bop",
+    "id": "hard bop",
+    "path": "genres/jazz/hard%20bop",
+    "uri": "",
+    "subtitle": "2 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Jazz fusion",
+    "id": "jazz fusion",
+    "path": "genres/jazz/jazz%20fusion",
+    "uri": "",
+    "subtitle": "2 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Free jazz",
+    "id": "free jazz",
+    "path": "genres/jazz/free%20jazz",
+    "uri": "",
+    "subtitle": "1 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/jazz/_all": {
+  "path": "genres/jazz/_all",
+  "parent": "genres/jazz",
+  "name": "Jazz",
+  "items": [
+   {
+    "type": "category",
+    "name": "Bitches Brew",
+    "id": "bitches-brew",
+    "path": "albums/bitches-brew",
+    "uri": "beotone://album/bitches-brew",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjA1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjQ1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPkJJVENIRVMgQlJFVzwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Kind of Blue",
+    "id": "kind-of-blue",
+    "path": "albums/kind-of-blue",
+    "uri": "beotone://album/kind-of-blue",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTkwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjMwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPktJTkQgT0YgQkxVRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "A Love Supreme",
+    "id": "a-love-supreme",
+    "path": "albums/a-love-supreme",
+    "uri": "beotone://album/a-love-supreme",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjUsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg2NSw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5BIExPVkUgU1VQUkVNRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5Kb2huIENvbHRyYW5lPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Giant Steps",
+    "id": "giant-steps",
+    "path": "albums/giant-steps",
+    "uri": "beotone://album/giant-steps",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woNDAsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg4MCw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5HSUFOVCBTVEVQUzwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5Kb2huIENvbHRyYW5lPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Blue Train",
+    "id": "blue-train",
+    "path": "albums/blue-train",
+    "uri": "beotone://album/blue-train",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjEwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjUwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPkJMVUUgVFJBSU48L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI1OCUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjcpIiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+Sm9obiBDb2x0cmFuZTwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "In a Silent Way",
+    "id": "in-a-silent-way",
+    "path": "albums/in-a-silent-way",
+    "uri": "beotone://album/in-a-silent-way",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTAwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMTQwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPklOIEEgU0lMRU5UIFdBWTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/jazz/modal%20jazz": {
+  "path": "genres/jazz/modal%20jazz",
+  "parent": "genres/jazz",
+  "name": "Modal jazz",
+  "items": [
+   {
+    "type": "category",
+    "name": "Kind of Blue",
+    "id": "kind-of-blue",
+    "path": "albums/kind-of-blue",
+    "uri": "beotone://album/kind-of-blue",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTkwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjMwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPktJTkQgT0YgQkxVRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "A Love Supreme",
+    "id": "a-love-supreme",
+    "path": "albums/a-love-supreme",
+    "uri": "beotone://album/a-love-supreme",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjUsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg2NSw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5BIExPVkUgU1VQUkVNRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5Kb2huIENvbHRyYW5lPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "In a Silent Way",
+    "id": "in-a-silent-way",
+    "path": "albums/in-a-silent-way",
+    "uri": "beotone://album/in-a-silent-way",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTAwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMTQwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPklOIEEgU0lMRU5UIFdBWTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/jazz/hard%20bop": {
+  "path": "genres/jazz/hard%20bop",
+  "parent": "genres/jazz",
+  "name": "Hard bop",
+  "items": [
+   {
+    "type": "category",
+    "name": "Blue Train",
+    "id": "blue-train",
+    "path": "albums/blue-train",
+    "uri": "beotone://album/blue-train",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjEwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjUwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPkJMVUUgVFJBSU48L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI1OCUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjcpIiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+Sm9obiBDb2x0cmFuZTwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Giant Steps",
+    "id": "giant-steps",
+    "path": "albums/giant-steps",
+    "uri": "beotone://album/giant-steps",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woNDAsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg4MCw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5HSUFOVCBTVEVQUzwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5Kb2huIENvbHRyYW5lPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/jazz/jazz%20fusion": {
+  "path": "genres/jazz/jazz%20fusion",
+  "parent": "genres/jazz",
+  "name": "Jazz fusion",
+  "items": [
+   {
+    "type": "category",
+    "name": "Bitches Brew",
+    "id": "bitches-brew",
+    "path": "albums/bitches-brew",
+    "uri": "beotone://album/bitches-brew",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjA1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjQ1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPkJJVENIRVMgQlJFVzwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "In a Silent Way",
+    "id": "in-a-silent-way",
+    "path": "albums/in-a-silent-way",
+    "uri": "beotone://album/in-a-silent-way",
+    "subtitle": "Miles Davis",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMTAwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMTQwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPklOIEEgU0lMRU5UIFdBWTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5NaWxlcyBEYXZpczwvdGV4dD48L3N2Zz4=",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/jazz/free%20jazz": {
+  "path": "genres/jazz/free%20jazz",
+  "parent": "genres/jazz",
+  "name": "Free jazz",
+  "items": [
+   {
+    "type": "category",
+    "name": "A Love Supreme",
+    "id": "a-love-supreme",
+    "path": "albums/a-love-supreme",
+    "uri": "beotone://album/a-love-supreme",
+    "subtitle": "John Coltrane",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjUsNDUlLDM0JSkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9ImhzbCg2NSw1MCUsMTMlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI2cpIi8+PHRleHQgeD0iNTAlIiB5PSI0NyUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBsZXR0ZXItc3BhY2luZz0iMS41Ij5BIExPVkUgU1VQUkVNRTwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5Kb2huIENvbHRyYW5lPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/classical%20music": {
+  "path": "genres/classical%20music",
+  "parent": "genres",
+  "name": "Classical Music",
+  "items": [
+   {
+    "type": "category",
+    "name": "All albums",
+    "id": "classical%20music-all",
+    "path": "genres/classical%20music/_all",
+    "uri": "",
+    "subtitle": "2 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Minimalism",
+    "id": "minimalism",
+    "path": "genres/classical%20music/minimalism",
+    "uri": "",
+    "subtitle": "2 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Holy minimalism",
+    "id": "holy minimalism",
+    "path": "genres/classical%20music/holy%20minimalism",
+    "uri": "",
+    "subtitle": "1 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/classical%20music/_all": {
+  "path": "genres/classical%20music/_all",
+  "parent": "genres/classical%20music",
+  "name": "Classical Music",
+  "items": [
+   {
+    "type": "category",
+    "name": "Music for 18 Musicians",
+    "id": "music-for-18",
+    "path": "albums/music-for-18",
+    "uri": "beotone://album/music-for-18",
+    "subtitle": "Steve Reich",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjY1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMzA1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPk1VU0lDIEZPUiAxOCBNVVNJQ0lBTlM8L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI1OCUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjcpIiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+U3RldmUgUmVpY2g8L3RleHQ+PC9zdmc+",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Spiegel im Spiegel",
+    "id": "spiegel-im-spiegel",
+    "path": "albums/spiegel-im-spiegel",
+    "uri": "beotone://album/spiegel-im-spiegel",
+    "subtitle": "Arvo Pärt",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjIwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjYwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlNQSUVHRUwgSU0gU1BJRUdFTDwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5BcnZvIFDDpHJ0PC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/classical%20music/minimalism": {
+  "path": "genres/classical%20music/minimalism",
+  "parent": "genres/classical%20music",
+  "name": "Minimalism",
+  "items": [
+   {
+    "type": "category",
+    "name": "Music for 18 Musicians",
+    "id": "music-for-18",
+    "path": "albums/music-for-18",
+    "uri": "beotone://album/music-for-18",
+    "subtitle": "Steve Reich",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjY1LDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMzA1LDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPk1VU0lDIEZPUiAxOCBNVVNJQ0lBTlM8L3RleHQ+PHRleHQgeD0iNTAlIiB5PSI1OCUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsLjcpIiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMyI+U3RldmUgUmVpY2g8L3RleHQ+PC9zdmc+",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Spiegel im Spiegel",
+    "id": "spiegel-im-spiegel",
+    "path": "albums/spiegel-im-spiegel",
+    "uri": "beotone://album/spiegel-im-spiegel",
+    "subtitle": "Arvo Pärt",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjIwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjYwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlNQSUVHRUwgSU0gU1BJRUdFTDwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5BcnZvIFDDpHJ0PC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/classical%20music/holy%20minimalism": {
+  "path": "genres/classical%20music/holy%20minimalism",
+  "parent": "genres/classical%20music",
+  "name": "Holy minimalism",
+  "items": [
+   {
+    "type": "category",
+    "name": "Spiegel im Spiegel",
+    "id": "spiegel-im-spiegel",
+    "path": "albums/spiegel-im-spiegel",
+    "uri": "beotone://album/spiegel-im-spiegel",
+    "subtitle": "Arvo Pärt",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMjIwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMjYwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlNQSUVHRUwgSU0gU1BJRUdFTDwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5BcnZvIFDDpHJ0PC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/electronic": {
+  "path": "genres/electronic",
+  "parent": "genres",
+  "name": "Electronic",
+  "items": [
+   {
+    "type": "track",
+    "name": "Play Electronic",
+    "id": "electronic-play",
+    "uri": "beotone://genre/electronic",
+    "parent_uri": "",
+    "subtitle": "Shuffled mix",
+    "image": "",
+    "duration": 0,
+    "radio": false,
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "All albums",
+    "id": "electronic-all",
+    "path": "genres/electronic/_all",
+    "uri": "",
+    "subtitle": "1 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Ambient techno",
+    "id": "ambient techno",
+    "path": "genres/electronic/ambient%20techno",
+    "uri": "",
+    "subtitle": "1 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   },
+   {
+    "type": "category",
+    "name": "Ambient",
+    "id": "ambient",
+    "path": "genres/electronic/ambient",
+    "uri": "",
+    "subtitle": "1 albums",
+    "image": "",
+    "cover": false,
+    "media_type": "genre",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/electronic/_all": {
+  "path": "genres/electronic/_all",
+  "parent": "genres/electronic",
+  "name": "Electronic",
+  "items": [
+   {
+    "type": "category",
+    "name": "Selected Ambient Works 85–92",
+    "id": "selected-ambient",
+    "path": "albums/selected-ambient",
+    "uri": "beotone://album/selected-ambient",
+    "subtitle": "Aphex Twin",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMzAwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMzQwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlNFTEVDVEVEIEFNQklFTlQgV09SS1MgODXigJM5MjwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5BcGhleCBUd2luPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/electronic/ambient%20techno": {
+  "path": "genres/electronic/ambient%20techno",
+  "parent": "genres/electronic",
+  "name": "Ambient techno",
+  "items": [
+   {
+    "type": "category",
+    "name": "Selected Ambient Works 85–92",
+    "id": "selected-ambient",
+    "path": "albums/selected-ambient",
+    "uri": "beotone://album/selected-ambient",
+    "subtitle": "Aphex Twin",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMzAwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMzQwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlNFTEVDVEVEIEFNQklFTlQgV09SS1MgODXigJM5MjwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5BcGhleCBUd2luPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ },
+ "genres/electronic/ambient": {
+  "path": "genres/electronic/ambient",
+  "parent": "genres/electronic",
+  "name": "Ambient",
+  "items": [
+   {
+    "type": "category",
+    "name": "Selected Ambient Works 85–92",
+    "id": "selected-ambient",
+    "path": "albums/selected-ambient",
+    "uri": "beotone://album/selected-ambient",
+    "subtitle": "Aphex Twin",
+    "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSJoc2woMzAwLDQ1JSwzNCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woMzQwLDUwJSwxMyUpIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjZykiLz48dGV4dCB4PSI1MCUiIHk9IjQ3JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGxldHRlci1zcGFjaW5nPSIxLjUiPlNFTEVDVEVEIEFNQklFTlQgV09SS1MgODXigJM5MjwvdGV4dD48dGV4dCB4PSI1MCUiIHk9IjU4JSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwuNykiIGZvbnQtZmFtaWx5PSJIZWx2ZXRpY2EgTmV1ZSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIj5BcGhleCBUd2luPC90ZXh0Pjwvc3ZnPg==",
+    "cover": true,
+    "media_type": "album",
+    "provider": "local"
+   }
+  ]
+ }
+}
