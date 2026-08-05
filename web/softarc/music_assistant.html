@@ -44,12 +44,19 @@
             return resp.json();
         }
 
-        /** Map MA browse items to ArcList items with proper icons/artwork. */
-        function mapMaItem(item) {
+        /** Map MA browse items to ArcList items with proper icons/artwork.
+         *
+         *  `index` (supplied by Array.map) disambiguates the row id. The
+         *  ArcList reconciles rows by id between frames, so ids have to be
+         *  unique within a level — and MA's Discover breaks that on its own:
+         *  it returns a "Recently Played" folder from Apple Music and a
+         *  "Recently played" one from the library, both with item_id
+         *  `recently_played`, so both header rows arrive with the same id. */
+        function mapMaItem(item, index = 0) {
             // Discover section title — a non-selectable header row.
             if (item.type === 'header') {
                 return {
-                    id: item.id || `hdr-${item.name}`,
+                    id: `${index}-${item.id || `hdr-${item.name}`}`,
                     name: item.name,
                     _maType: 'header',
                     header: true,       // styled distinctly by script-v2/CSS

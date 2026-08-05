@@ -1412,7 +1412,15 @@ class ArcList {
             prevEl = el;
         });
 
-        existing.forEach(el => { if (!used.has(el)) el.remove(); });
+        // Sweep the DOM, not `existing`: that Map is keyed by itemId, so two
+        // rows sharing an id collapse to one entry and the shadowed node is
+        // invisible to a Map-based sweep. It would then survive every frame
+        // while the duplicate branch above minted a replacement for it — one
+        // stranded row per frame, each frozen at the scroll position it was
+        // born at. MA's Discover hits this: two recommendation folders come
+        // back with the same item_id, so both header rows map to the same id.
+        Array.from(this.container.querySelectorAll('.arc-item:not(.breadcrumb)'))
+            .forEach(el => { if (!used.has(el)) el.remove(); });
 
         // Rows created this frame were detached when applyRow ran above
         // (the rim trim needs layout, so it was skipped) — re-apply now
