@@ -15,12 +15,52 @@ add features, tests, or polish for the other backends, and don't let them
 constrain MA-focused designs. The live device runs `player.type=music_assistant`
 with the `music_assistant` volume adapter.
 
-**Exception — the `beotone` backend.** Beotone is an external FastAPI server
-that owns a merged local+TIDAL library and drives B&O NetworkLink speakers.
-It is a deliberate second first-class integration, as both a player
-(`players/beotone_player.py`, replaces MA on :8766) and a source
-(`sources/beotone/`, :8783). Treat it as in scope. Its genre browse is three
-levels deep — editorial genre → subgenre → albums → tracks.
+**Exception — the `beoplay` speaker service.** `players/beoplay.py`
+(beo-player-beoplay, **:8785**) talks to the speakers themselves over
+NetworkLink via pybeoplay, rather than to a streaming backend. It is a
+deliberate second first-class integration and owns two things MA models badly:
+
+- **B&O radio** — the speaker's own source, not library media. Browsed by
+  `sources/beoradio/` (beo-source-beoradio, :8786, menu key `RADIO`) as one
+  flat favourites list read off the speaker; GO plays via
+  `beoplay://netradio/<station>`.
+- **Speaker grouping (the GO menu)** — the speaker's own NetworkLink
+  *experience*, so it is backend-neutral: a group formed by MA or the Beo app
+  reads back identically. `borrow_source()` joins, `leave_experience()`
+  unjoins. Its topology endpoints (`/player/network`, `select_target`, `join`,
+  `unjoin`) deliberately mirror the MA player's contract, so
+  `js/speaker-overlay.js` speaks to either unchanged (`GROUPING_PLAYERS`).
+
+Speakers are listed in `beoplay.speakers` (IPs) and keyed internally by B&O
+**serial number** — which is also MA's player id for the same speaker (Stage =
+33092911 on both sides), so the two systems refer to one speaker without name
+matching.
+
+**Beotone is disconnected but present.** `players/beotone_player.py` (:8784) and
+`sources/beotone/` (:8783) still build, test and run, but `BEOTONE` is out of
+the menu so reconcile leaves both units stopped. Keep the code working; don't
+extend it. B&O radio moved to beoplay because Beotone had no way to clear its
+queue on handoff and always played to one config-pinned speaker.
+
+**MUSIC and RADIO run side by side.** beoplay is a non-exclusive player: it
+binds its own port so it runs *alongside* whatever `player.type` names
+(`PlayerBase.exclusive = False` skips the player-type guard), and reconcile
+starts it whenever `beoplay.speakers` is set. So both sources stay browsable
+and selectable without a restart, while only one plays at a time (the
+registry's single-active-source rule). Consequences:
+- `player.type` means the *default/idle* player and volume-adapter fallback —
+  not "the only player running".
+- "The player" is only meaningful relative to a source: `Source.player_port`
+  carries it, `Router._player_base(source)` resolves it, and the kiosk
+  retargets `AppConfig.playerUrl` on every `source_change`.
+- Switching between sources on different players is a **handoff**: the outgoing
+  source gets `{"action": "stop", "reason": "source_switch"}` and clears its
+  queue, so it can't resume behind the new backend's back.
+
+**How it is meant to behave** — `docs/onsket-oppforsel.md` (Norwegian) states
+the owner's intent for speaker control, radio, buttons and LYS, with the
+reasoning and the open questions. Where the code disagrees with that document,
+the code is wrong.
 
 ## Layout
 
@@ -28,10 +68,12 @@ levels deep — editorial genre → subgenre → albums → tracks.
   fixed port. Key ones for MA:
   - `players/music_assistant_player.py` (beo-player-music-assistant, :8766) —
     playback, speaker grouping, target selection, group-aware volume.
-  - `sources/beotone/service.py` (beo-source-beotone, :8783) +
-    `players/beotone_player.py` (beo-player-beotone, :8766) — the Beotone
-    backend. Shared HTTP client in `lib/beotone_client.py`; playback is
-    addressed with `beotone://` URIs which Beotone resolves server-side.
+  - `players/beoplay.py` (beo-player-beoplay, :8785) — the speakers over
+    NetworkLink (pybeoplay): B&O radio playback plus the GO-menu grouping.
+    Runs alongside the MA player. `sources/beoradio/service.py`
+    (beo-source-beoradio, :8786) browses its favourites.
+  - `sources/beotone/service.py` (:8783) + `players/beotone_player.py` (:8784)
+    — the Beotone backend, **disconnected** (see above) but kept working.
   - `sources/music_assistant/service.py` (beo-source-music-assistant, :8780) —
     library + Discover browse.
   - `router.py` (beo-router, :8770) — event routing, volume adapter, menu.
