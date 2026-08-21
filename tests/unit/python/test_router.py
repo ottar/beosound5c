@@ -378,3 +378,308 @@ class TestSpawnIntegration:
             assert len(router._background_tasks) == 0
 
         asyncio.run(run())
+
+
+class TestVolumeAdapterFollowsActiveSource:
+    """Music Assistant and Beotone reach the same speaker's volume by
+    different routes and can now both be running, so the wheel and the
+    players' own reports have to follow whichever source is playing."""
+
+    @staticmethod
+    def _router_with_two_adapters():
+        router = make_router()
+        ma, beotone = MagicMock(name="ma"), MagicMock(name="beotone")
+        ma._max_volume = beotone._max_volume = 70
+        router._volume = ma
+        router._volume_adapters = {"music_assistant": ma, "beotone": beotone}
+        router._accept_player_volume = True
+        return router, ma, beotone
+
+    @staticmethod
+    def _activate(router, source_id):
+        src = router.registry.create_from_config(source_id, set())
+        src._state = "playing"
+        router.registry._active_id = source_id
+        return src
+
+    def test_default_adapter_when_nothing_is_active(self):
+        router, ma, _ = self._router_with_two_adapters()
+        assert router._active_volume_adapter() is ma
+
+    def test_active_source_selects_its_own_adapter(self):
+        router, _, beotone = self._router_with_two_adapters()
+        self._activate(router, "beotone")
+        assert router._active_volume_adapter() is beotone
+
+    def test_source_without_an_adapter_keeps_the_default(self):
+        # Radio/CD play through the default player, so they keep its adapter.
+        router, ma, _ = self._router_with_two_adapters()
+        self._activate(router, "radio")
+        assert router._active_volume_adapter() is ma
+
+    def test_idle_players_report_is_rejected(self):
+        # Beotone keeps reporting its own speaker volume while MA plays;
+        # accepting it would drag the arc to the wrong backend's value.
+        router, _, _ = self._router_with_two_adapters()
+        self._activate(router, "music_assistant")
+        assert router._accepts_volume_from("music_assistant") is True
+        assert router._accepts_volume_from("beotone") is False
+
+    def test_report_follows_the_switch(self):
+        router, _, _ = self._router_with_two_adapters()
+        self._activate(router, "beotone")
+        assert router._accepts_volume_from("beotone") is True
+        assert router._accepts_volume_from("music_assistant") is False
+
+    def test_unnamed_report_falls_back_to_the_startup_match(self):
+        """Single-player backends never stamp a player_id — they must keep
+        the old adapter/player-type gate rather than being dropped."""
+        router, _, _ = self._router_with_two_adapters()
+        router._accept_player_volume = True
+        assert router._accepts_volume_from(None) is True
+        router._accept_player_volume = False
+        assert router._accepts_volume_from(None) is False
+
+    def test_unknown_player_falls_back_to_the_startup_match(self):
+        router, _, _ = self._router_with_two_adapters()
+        router._accept_player_volume = False
+        assert router._accepts_volume_from("sonos") is False
+
+    def test_wheel_drives_the_active_backend(self):
+        router, ma, beotone = self._router_with_two_adapters()
+        beotone.is_on_cached = MagicMock(return_value=True)
+        beotone.set_volume = AsyncMock()
+        ma.set_volume = AsyncMock()
+        self._activate(router, "beotone")
+        router._spawn = MagicMock()
+        asyncio.run(router.set_volume(42, broadcast=False))
+        beotone.set_volume.assert_awaited()
+        ma.set_volume.assert_not_awaited()
+
+
+class TestIsPlayerActiveReflectsTheSpeakers:
+    """Auto-standby blanks the screen and cuts power when this says no, so
+    it has to answer for the speakers rather than for whichever source the
+    registry happens to hold."""
+
+    @staticmethod
+    def _router_with(state_playing, network_playing):
+        router = make_router()
+        router._session = MagicMock()
+
+        def get(url, **kw):
+            resp = MagicMock()
+            resp.status = 200
+            if url.endswith("/network"):
+                resp.json = AsyncMock(return_value=[
+                    {"id": "a", "state": "playing" if network_playing else "stopped"},
+                    {"id": "b", "state": "stopped"},
+                ])
+            else:
+                resp.json = AsyncMock(return_value={
+                    "state": "playing" if state_playing else "stopped"})
+            resp.__aenter__ = AsyncMock(return_value=resp)
+            resp.__aexit__ = AsyncMock(return_value=False)
+            return resp
+
+        router._session.get = MagicMock(side_effect=get)
+        return router
+
+    def test_active_players_playback_counts(self):
+        assert asyncio.run(self._router_with(True, False)._is_player_active())
+
+    def test_a_speaker_playing_counts_even_with_no_active_source(self):
+        """Radio started from the B&O app, or our own source dropped: the
+        default player says 'stopped' while the speakers are in use."""
+        assert asyncio.run(self._router_with(False, True)._is_player_active())
+
+    def test_all_quiet_is_quiet(self):
+        assert not asyncio.run(self._router_with(False, False)._is_player_active())
+
+    def test_unreachable_speaker_service_is_not_fatal(self):
+        router = make_router()
+        router._session = MagicMock()
+        router._session.get = MagicMock(side_effect=RuntimeError("down"))
+        assert not asyncio.run(router._is_player_active())
+
+
+class TestSpeakerVolumeAlwaysGoesToTheSpeaker:
+    """Volume is a property of the speaker, not of whatever streams to it.
+    With B&O speakers configured, the wheel therefore always drives the
+    speaker service over NetworkLink — asking Music Assistant to relay a
+    command about hardware it does not own worked for MA's own playback
+    and silently did nothing for the speaker's own radio."""
+
+    @staticmethod
+    def _router():
+        router = make_router()
+        ma, beoplay = MagicMock(name="ma"), MagicMock(name="beoplay")
+        ma._max_volume = beoplay._max_volume = 100
+        router._volume = ma
+        router._volume_adapters = {"music_assistant": ma, "beoplay": beoplay}
+        return router, ma, beoplay
+
+    def test_music_assistant_playback_still_uses_the_speaker(self):
+        router, _, beoplay = self._router()
+        router._player_type = "music_assistant"
+        src = router.registry.create_from_config("music_assistant", set())
+        src._state = "playing"
+        router.registry._active_id = "music_assistant"
+        assert router._active_volume_adapter() is beoplay
+
+    def test_media_stamped_by_music_assistant_still_uses_the_speaker(self):
+        router, _, beoplay = self._router()
+        router.media._state = {"title": "x", "player_id": "music_assistant"}
+        assert router._active_volume_adapter() is beoplay
+
+    def test_beoradio_uses_the_speaker(self):
+        router, _, beoplay = self._router()
+        src = router.registry.create_from_config("beoradio", set())
+        src.player_port = 8785
+        src._state = "playing"
+        router.registry._active_id = "beoradio"
+        assert router._active_volume_adapter() is beoplay
+
+
+class TestVolumeFollowsWhatIsAudible:
+    """Without B&O speakers there is no one true route to the hardware, so
+    the adapter follows the player behind whatever is playing."""
+
+    @staticmethod
+    def _router():
+        router = make_router()
+        ma, beotone = MagicMock(name="ma"), MagicMock(name="beotone")
+        ma._max_volume = beotone._max_volume = 100
+        router._volume = ma
+        router._volume_adapters = {"music_assistant": ma, "beotone": beotone}
+        return router, ma, beotone
+
+    def test_media_from_the_playing_backend_routes_there(self):
+        router, _, beotone = self._router()
+        router.media._state = {"title": "x", "player_id": "beotone"}
+        assert router._active_volume_adapter() is beotone
+
+    def test_media_from_music_assistant_routes_there(self):
+        router, ma, _ = self._router()
+        router.media._state = {"title": "x", "player_id": "music_assistant"}
+        assert router._active_volume_adapter() is ma
+
+    def test_unstamped_media_keeps_the_default(self):
+        """Backends that don't name themselves must not be misrouted."""
+        router, ma, _ = self._router()
+        router.media._state = {"title": "x"}
+        assert router._active_volume_adapter() is ma
+
+    def test_a_source_on_its_own_player_selects_that_adapter(self):
+        """Adapters are keyed by player, not by source id — a source whose
+        name matches no adapter must still reach its own backend."""
+        router, _, beotone = self._router()
+        src = router.registry.create_from_config("beotone_browse", set())
+        src.player_port = 8784
+        src._state = "playing"
+        router.registry._active_id = "beotone_browse"
+        assert router._active_volume_adapter() is beotone
+
+    def test_a_source_on_the_shared_player_keeps_the_default_adapter(self):
+        router, ma, _ = self._router()
+        router._player_type = "music_assistant"
+        src = router.registry.create_from_config("music_assistant", set())
+        src._state = "playing"
+        router.registry._active_id = "music_assistant"
+        assert router._active_volume_adapter() is ma
+
+    def test_an_active_source_still_wins(self):
+        """A source we started is a stronger signal than who last posted."""
+        router, ma, _ = self._router()
+        router.media._state = {"title": "x", "player_id": "beotone"}
+        src = router.registry.create_from_config("music_assistant", set())
+        src._state = "playing"
+        router.registry._active_id = "music_assistant"
+        assert router._active_volume_adapter() is ma
+
+
+class TestTransportFollowsWhatIsAudible:
+    """After an external takeover the active source is cleared, so the
+    fallback decides where GO/pause/next land. Aiming it at the shared
+    default commands a backend that is silent while the speakers play on."""
+
+    @staticmethod
+    def _router(*, speakers: bool):
+        # make_router() binds router.cfg to a defaults-only stub, so the
+        # config-reading helper is stubbed directly rather than through
+        # mock_config, which that stub never consults.
+        router = make_router()
+        router._source_configured = lambda sid: speakers and sid == "beoplay"
+        router.registry._active_id = None
+        return router
+
+    def test_external_playback_goes_to_the_speakers(self):
+        """With B&O speakers there is nothing else it could be: no source
+        of ours is playing, so the audio is the speaker's own. Trusting
+        the media stamp instead sent transport to Music Assistant, which
+        narrates the same speakers and won that race about half the time."""
+        router = self._router(speakers=True)
+        router.media._state = {"title": "x", "player_id": "music_assistant"}
+        assert ":8785/player" in router._player_base()
+
+    def test_without_speakers_the_media_owner_still_decides(self):
+        router = self._router(speakers=False)
+        router.media._state = {"title": "x", "player_id": "beotone"}
+        assert ":8784/player" in router._player_base()
+
+    def test_idle_with_no_media_owner_uses_the_default(self):
+        router = self._router(speakers=False)
+        router.media._state = {}
+        assert ":8766/player" in router._player_base()
+
+    def test_an_active_source_still_decides(self):
+        """A source of ours outranks whoever last published media."""
+        router = make_router()
+        src = router.registry.create_from_config("beoradio", set())
+        src._state = "playing"
+        src.player_port = 8785
+        router.registry._active_id = "beoradio"
+        router.media._state = {"title": "x", "player_id": "music_assistant"}
+        assert ":8785/player" in router._player_base()
+
+    def test_explicit_source_argument_wins_over_everything(self):
+        router = make_router()
+        src = router.registry.create_from_config("music_assistant", set())
+        src.player_port = 8766
+        router.media._state = {"title": "x", "player_id": "beoplay"}
+        assert ":8766/player" in router._player_base(src)
+
+
+class TestSourceButtonMapping:
+    """``<source>.source`` in config maps BeoRemote/Beolink buttons to a
+    source id. Live, RADIO and N.RADIO on a Beolink 1000 both fell through
+    to Home Assistant: the mapping still sat under the retired ``radio``
+    section, and only one button per source could be named anyway."""
+
+    @staticmethod
+    def _parse(menu, sections):
+        import router as router_mod
+        router = make_router()
+        router._source_buttons = {}
+        with patch.object(router_mod, "cfg",
+                          side_effect=lambda *k, default=None:
+                              sections.get(k[0], {}).get(k[1], default)
+                              if len(k) > 1 else
+                              (menu if k[0] == "menu" else default)):
+            router._parse_menu()
+        return router._source_buttons
+
+    def test_one_source_can_own_several_buttons(self):
+        buttons = self._parse({"RADIO": "beoradio"},
+                              {"beoradio": {"source": ["radio", "n.radio"]}})
+        assert buttons == {"radio": "beoradio", "n.radio": "beoradio"}
+
+    def test_a_single_button_still_works_as_a_string(self):
+        buttons = self._parse({"MUSIC": "music_assistant"},
+                              {"music_assistant": {"source": "a.aux"}})
+        assert buttons == {"a.aux": "music_assistant"}
+
+    def test_button_names_are_matched_case_insensitively(self):
+        buttons = self._parse({"RADIO": "beoradio"},
+                              {"beoradio": {"source": ["  N.Radio "]}})
+        assert buttons == {"n.radio": "beoradio"}

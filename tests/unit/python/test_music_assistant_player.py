@@ -301,15 +301,17 @@ def test_get_shuffle_unknown_when_unavailable(player):
     assert _run(player.get_shuffle()) is None
 
 
-def test_select_target_transfers_queue_when_playing(player):
+def test_select_target_never_transfers_the_queue(player):
+    """Picking a speaker changes what the BeoSound controls — it must not
+    move the music. Transferring made it impossible to choose a room
+    *before* starting something there, and moved audio on what reads as a
+    navigation gesture."""
     player._current_playback_state = "playing"
     player._refresh_target_state = AsyncMock()
     resp = _run(player._handle_select_target(FakeRequest({"id": "coffee"})))
     assert resp.status == 200
     assert player._target_id == "coffee"
-    _, args = player._client.commands("player_queues/transfer")[0]
-    assert args == {"source_queue_id": "shelf", "target_queue_id": "coffee",
-                    "auto_play": True}
+    assert player._client.commands("player_queues/transfer") == []
 
 
 def test_select_target_idle_no_transfer(player):
@@ -429,6 +431,72 @@ def test_network_lists_available_players_target_first(player):
     assert by_id["stage"]["in_group"] is False
     assert by_id["stage"]["can_join"] is True
     assert "mac" not in by_id  # unavailable filtered out
+
+
+# ── JOIN menu source ──
+
+def test_join_source_registers_available_with_several_speakers(player):
+    player._register_join_source = AsyncMock(return_value=True)
+    _run(player._update_join_visibility())
+    player._register_join_source.assert_awaited_once_with("available")
+    assert player._join_state == "available"
+
+
+def test_join_source_stays_gone_with_a_single_speaker(player):
+    player._players = {"shelf": dict(PLAYERS[1])}
+    player._register_join_source = AsyncMock(return_value=True)
+    _run(player._update_join_visibility())
+    # "gone" is already the router's default — nothing to send.
+    player._register_join_source.assert_not_awaited()
+
+
+def test_join_source_registers_gone_when_speakers_disappear(player):
+    player._join_state = "available"
+    player._players = {"shelf": dict(PLAYERS[1])}
+    player._register_join_source = AsyncMock(return_value=True)
+    _run(player._update_join_visibility())
+    player._register_join_source.assert_awaited_once_with("gone")
+    assert player._join_state == "gone"
+
+
+def test_join_source_not_re_registered_while_unchanged(player):
+    player._join_state = "available"
+    player._register_join_source = AsyncMock(return_value=True)
+    _run(player._update_join_visibility())
+    player._register_join_source.assert_not_awaited()
+
+
+def test_join_source_resync_re_registers_unchanged_state(player):
+    # The router's post-restart /player/resync probe: its registry is back
+    # at "gone", so an unchanged cached state must still be pushed.
+    player._join_state = "available"
+    player._register_join_source = AsyncMock(return_value=True)
+    _run(player._update_join_visibility(startup=True))
+    player._register_join_source.assert_awaited_once_with("available")
+
+
+def test_join_source_startup_retries_until_router_answers(player, monkeypatch):
+    # The router is often still starting when we connect to MA.
+    monkeypatch.setattr(asyncio, "sleep", AsyncMock())
+    player._register_join_source = AsyncMock(side_effect=[False, False, True])
+    _run(player._update_join_visibility(startup=True))
+    assert player._register_join_source.await_count == 3
+    assert player._join_state == "available"
+
+
+def test_resync_endpoint_re_registers_join(player):
+    player._register_join_source = AsyncMock(return_value=True)
+    resp = _run(player._handle_resync(FakeRequest()))
+    assert json.loads(resp.text)["resynced"] is True
+    player._register_join_source.assert_awaited_once_with("available")
+
+
+def test_player_removed_event_updates_join_visibility(player):
+    player._join_state = "available"
+    player._register_join_source = AsyncMock(return_value=True)
+    for pid in ("stage", "coffee"):
+        _run(player._on_ma_event({"event": "player_removed", "object_id": pid}))
+    player._register_join_source.assert_awaited_once_with("gone")
 
 
 # ── Volume (group-aware) ──
@@ -615,3 +683,36 @@ def test_status_reports_target_and_group(player):
     assert status["is_grouped"] is True
     assert status["group"] == ["Kaffi"]
     assert status["server_version"] == "2.9.2"
+
+
+# ── Queue clearing on a cross-backend handoff ──
+#
+# A stopped MA queue survives on the target. When the speaker is handed to
+# Beotone, anything that later resumes the player would push MA audio at a
+# speaker Beotone now owns — so the handoff drops the queue.
+
+def test_clear_queue_empties_the_targets_queue(player):
+    ok = _run(player.clear_queue())
+    assert ok is True
+    _, args = player._client.commands("player_queues/clear")[0]
+    assert args == {"queue_id": "shelf"}
+
+
+def test_clear_queue_without_a_target_is_a_noop(player):
+    player._target_id = None
+    assert _run(player.clear_queue()) is False
+    assert player._client.commands("player_queues/clear") == []
+
+
+def test_clear_queue_cancels_a_pending_ungroup_resume(player):
+    """The stop we issue for a handoff looks exactly like the B&O provider
+    collapsing the stream after an ungroup. Without this the auto-resume
+    would fire and play into a speaker Beotone has taken over."""
+    player._ungroup_resume_pending = True
+    _run(player.clear_queue())
+    assert player._ungroup_resume_pending is False
+
+
+def test_plain_stop_leaves_the_queue_alone(player):
+    _run(player.stop())
+    assert player._client.commands("player_queues/clear") == []

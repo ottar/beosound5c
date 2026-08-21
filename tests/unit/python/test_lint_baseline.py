@@ -99,6 +99,7 @@ SYS_PATH_INSERT_BASELINE: dict[str, int] = {
     "sources/tidal/service.py": 2,
     "sources/tidal/tidal_auth.py": 1,
     "sources/beotone/service.py": 1,
+    "sources/beoradio/service.py": 1,
     "http_server.py": 1,
 }
 

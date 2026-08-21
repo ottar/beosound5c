@@ -92,6 +92,26 @@ MOST_PLAYED = [
      "duration_ms": 680400, "artwork_url": "album-art/g.jpg"},
 ]
 
+# Shapes taken from the live Beotone backend: the two radio lists differ —
+# B&O favourites carry image_url and long numeric ids, TuneIn ones carry
+# logo_url and "s"-prefixed ids.
+BO_FAVORITES = [
+    {"station_id": "4744806739035994", "name": "ABC Lounge Radio",
+     "description": "Sea, love and soft music",
+     "image_url": "http://static.airable.io/21/18/516130.png"},
+    {"station_id": "4744806739035995", "name": "NRK P1",
+     "description": "", "image_url": ""},
+]
+
+LOCAL_STATIONS = [
+    {"station_id": "s271780", "name": "Country Hits Radio",
+     "description": "Just Great Country Songs!",
+     "logo_url": "http://cdn.example/s271780q.png", "type": "audio"},
+    # Beotone's lists overlap — this one is already a B&O favourite.
+    {"station_id": "4744806739035994", "name": "ABC Lounge Radio (dup)",
+     "description": "", "logo_url": "", "type": "audio"},
+]
+
 
 class FakeClient:
     def __init__(self, responses):
@@ -139,6 +159,8 @@ def source(mock_config):
         "/api/library/genres": RAW_GENRES,
         "/api/library/recent": ALBUMS,
         "/api/library/most-played": MOST_PLAYED,
+        "/api/radio/bo-favorites": BO_FAVORITES,
+        "/api/radio/local": LOCAL_STATIONS,
     })
     return s
 
@@ -635,3 +657,58 @@ def test_activate_noop_when_already_playing(playing):
     playing._current = {"uri": "beotone://track/7", "name": "Seven"}
     _run(playing.activate_playback())
     playing.player_play.assert_not_awaited()
+
+
+# ── Radio ──
+#
+# B&O radio is the reason Beotone is a source at all: MA models it as a
+# per-speaker input rather than library media, which is exactly what it
+# handles badly.
+
+def test_radio_is_a_root_category(source):
+    root = _run(source._browse(""))
+    ids = [i["id"] for i in root["items"]]
+    assert "radio" in ids
+
+
+def test_radio_lists_bo_favourites_first(source):
+    items = _run(source._browse("radio"))["items"]
+    assert items[0]["name"] == "ABC Lounge Radio"
+    assert items[0]["uri"] == "beotone://beoradio/4744806739035994"
+    assert items[0]["radio"] is True
+    assert items[0]["media_type"] == "radio"
+
+
+def test_tunein_stations_use_the_other_play_path(source):
+    items = _run(source._browse("radio"))["items"]
+    tunein = [i for i in items if i["name"] == "Country Hits Radio"]
+    assert tunein and tunein[0]["uri"] == "beotone://radio/s271780"
+
+
+def test_duplicate_station_keeps_the_bo_play_path(source):
+    """A station in both lists must keep the B&O route — playing it via
+    TuneIn would bypass the speaker's own B&O Radio source."""
+    items = _run(source._browse("radio"))["items"]
+    dupes = [i for i in items if i["id"] == "4744806739035994"]
+    assert len(dupes) == 1
+    assert dupes[0]["uri"].startswith("beotone://beoradio/")
+
+
+def test_station_artwork_from_either_field(source):
+    items = _run(source._browse("radio"))["items"]
+    assert items[0]["image"] == "http://static.airable.io/21/18/516130.png"
+    tunein = next(i for i in items if i["id"] == "s271780")
+    assert tunein["image"] == "http://cdn.example/s271780q.png"
+
+
+def test_a_failing_radio_list_does_not_lose_the_others(source):
+    """TuneIn is an external dependency; losing it must not take the B&O
+    favourites — the whole point of the category — down with it."""
+    async def flaky(path, **params):
+        if path == "/api/radio/local":
+            raise RuntimeError("tunein down")
+        return source._client.responses[path]
+
+    source._client.get = flaky
+    items = _run(source._browse("radio"))["items"]
+    assert [i["name"] for i in items] == ["ABC Lounge Radio", "NRK P1"]

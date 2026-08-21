@@ -10,6 +10,7 @@ import pytest
 SERVICES_DIR = Path(__file__).resolve().parents[3] / "services"
 sys.path.insert(0, str(SERVICES_DIR))
 
+from lib.endpoints import BEOTONE_PLAYER_PORT, PLAYER_PORT
 from lib.source_registry import Source, SourceRegistry
 
 
@@ -59,6 +60,7 @@ class TestSourceLifecycle:
         assert reg.active_id == "spotify"
         router.media.broadcast.assert_any_call("source_change", {
             "active_source": "spotify", "source_name": "Spotify", "player": "local",
+            "player_port": PLAYER_PORT,
         })
 
     def test_deactivate_clears_media(self):
@@ -324,3 +326,105 @@ class TestAllAvailable:
         s = reg.create_from_config("spotify", set())
         s._state = "gone"
         assert reg.all_available() == []
+
+
+class TestPlayerPort:
+    """Beotone runs its own player alongside the shared one, so a source
+    has to say which player actually plays its media."""
+
+    def test_defaults_to_the_shared_player(self):
+        assert Source("spotify", set()).player_port == PLAYER_PORT
+
+    def test_registration_carries_the_sources_own_player(self):
+        reg = SourceRegistry()
+        router = make_router_mock()
+        asyncio.run(reg.update(
+            "beotone", "available", router, name="Beotone",
+            command_url="http://localhost:8783/command",
+            player_port=BEOTONE_PLAYER_PORT))
+        assert reg.get("beotone").player_port == BEOTONE_PLAYER_PORT
+
+    def test_omitted_player_port_leaves_the_default_intact(self):
+        # Sources that predate the field (and the JOIN pseudo-source, which
+        # registers with only id/state/name) must keep the shared player.
+        reg = SourceRegistry()
+        router = make_router_mock()
+        asyncio.run(reg.update("join", "available", router, name="Join"))
+        assert reg.get("join").player_port == PLAYER_PORT
+
+    def test_source_change_broadcast_announces_the_port(self):
+        # The kiosk retargets AppConfig.playerUrl off this broadcast.
+        reg = SourceRegistry()
+        router = make_router_mock()
+        asyncio.run(reg.update(
+            "beotone", "available", router, name="Beotone",
+            command_url="http://localhost:8783/command",
+            player_port=BEOTONE_PLAYER_PORT))
+        asyncio.run(reg.update("beotone", "playing", router, action_ts=100))
+        router.media.broadcast.assert_any_call("source_change", {
+            "active_source": "beotone", "source_name": "Beotone",
+            "player": "local", "player_port": BEOTONE_PLAYER_PORT,
+        })
+
+
+class TestCrossBackendHandoff:
+    """Switching between sources on *different* players hands the speaker
+    over. The outgoing backend keeps its own session to that speaker, so a
+    plain stop can leave its queue parked there ready to resume."""
+
+    @staticmethod
+    def _register(reg, router, source_id, port, url):
+        asyncio.run(reg.update(source_id, "available", router, name=source_id,
+                               command_url=url, player_port=port))
+
+    def _switch(self, from_id, from_port, to_id, to_port):
+        reg = SourceRegistry()
+        router = make_router_mock()
+        self._register(reg, router, from_id, from_port,
+                       f"http://localhost:{from_port}/command")
+        self._register(reg, router, to_id, to_port,
+                       f"http://localhost:{to_port}/command")
+        asyncio.run(reg.update(from_id, "playing", router, action_ts=100))
+        asyncio.run(reg.update(to_id, "playing", router, action_ts=200))
+        stops = [c.args[1] for c in router._forward_to_source.call_args_list
+                 if c.args[1].get("action") == "stop"]
+        return reg, stops
+
+    def test_switch_to_another_player_asks_for_a_queue_clear(self):
+        reg, stops = self._switch("music_assistant", PLAYER_PORT,
+                                  "beotone", BEOTONE_PLAYER_PORT)
+        assert reg.active_id == "beotone"
+        assert stops and stops[-1].get("reason") == "source_switch"
+
+    def test_switch_back_also_hands_off(self):
+        reg, stops = self._switch("beotone", BEOTONE_PLAYER_PORT,
+                                  "music_assistant", PLAYER_PORT)
+        assert reg.active_id == "music_assistant"
+        assert stops and stops[-1].get("reason") == "source_switch"
+
+    def test_same_player_switch_keeps_the_queue(self):
+        """Two sources sharing one player (radio → MA) are not a handoff:
+        clearing there would throw away a queue the user can still resume."""
+        _, stops = self._switch("radio", PLAYER_PORT,
+                                "music_assistant", PLAYER_PORT)
+        assert stops and "reason" not in stops[-1]
+
+
+class TestStartupProbeCoversEverySource:
+    """The router rebuilds its registry by probing /resync on known ports.
+    A source missing from the table silently vanishes on a router restart —
+    its menu entry with it, and the transport buttons lose the source they
+    route through."""
+
+    def test_every_bundled_source_service_is_probed(self):
+        from lib.source_registry import DEFAULT_SOURCE_PORTS
+        from lib.endpoints import BEOTONE_SOURCE_PORT, BEORADIO_SOURCE_PORT
+        assert DEFAULT_SOURCE_PORTS["beotone"] == BEOTONE_SOURCE_PORT
+        assert DEFAULT_SOURCE_PORTS["beoradio"] == BEORADIO_SOURCE_PORT
+        assert DEFAULT_SOURCE_PORTS["music_assistant"] == 8780
+
+    def test_ports_are_unique(self):
+        """Two sources on one port means one of them is never reached."""
+        from lib.source_registry import DEFAULT_SOURCE_PORTS
+        ports = [p for k, p in DEFAULT_SOURCE_PORTS.items() if k != "join"]
+        assert len(ports) == len(set(ports))

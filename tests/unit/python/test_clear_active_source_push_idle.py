@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -144,3 +145,115 @@ class TestPlaybackOverrideHandler:
         body = json.loads(resp.text)
         assert body["cleared"] is False
         assert fake.registry.clear_active_source.await_count == 0
+
+
+class TestPlaybackOverrideOwnership:
+    """Only the player driving the active source may declare it overridden.
+
+    Stage is both a beoplay speaker and a Music Assistant player, so
+    starting B&O radio on it looks like an external takeover to MA — which
+    is watching a player it did not start. Live, that cleared the source
+    bs5c had deliberately started two seconds earlier, and transport then
+    addressed the silent backend (:8766) instead of the speaker (:8785).
+    """
+
+    @staticmethod
+    def _router(monkeypatch, *, source_id="beoradio", player_port=8785):
+        fake = MagicMock()
+        fake.registry = MagicMock()
+        fake.registry.active_source = MagicMock(
+            id=source_id, manages_queue=False, player_port=player_port)
+        fake.registry.clear_active_source = AsyncMock(return_value=True)
+        fake._latest_action_ts = 0.0
+        monkeypatch.setattr(router_module, "router_instance", fake)
+        return fake
+
+    def test_a_bystander_player_cannot_clear_the_source(self, monkeypatch):
+        from router import handle_playback_override
+
+        fake = self._router(monkeypatch)
+        resp = _run(handle_playback_override(_FakeRequest({
+            "force": True, "player_id": "music_assistant",
+        })))
+        body = json.loads(resp.text)
+        assert body["cleared"] is False
+        assert "does not drive" in body["reason"]
+        fake.registry.clear_active_source.assert_not_awaited()
+
+    def test_the_driving_player_still_clears(self, monkeypatch):
+        """A real takeover on the speaker itself must still get through."""
+        from router import handle_playback_override
+
+        fake = self._router(monkeypatch)
+        resp = _run(handle_playback_override(_FakeRequest({
+            "force": True, "player_id": "beoplay",
+        })))
+        assert json.loads(resp.text)["cleared"] is True
+        fake.registry.clear_active_source.assert_awaited()
+
+    def test_the_shared_default_player_drives_its_own_sources(self, monkeypatch):
+        """music_assistant isn't in PLAYER_PORTS — it resolves to the
+        shared default port, which is what its sources register with."""
+        from router import handle_playback_override
+
+        fake = self._router(monkeypatch, source_id="music_assistant",
+                            player_port=8766)
+        resp = _run(handle_playback_override(_FakeRequest({
+            "force": True, "player_id": "music_assistant",
+        })))
+        assert json.loads(resp.text)["cleared"] is True
+
+    def test_an_unnamed_reporter_keeps_the_old_behaviour(self, monkeypatch):
+        """Players that predate the player_id field must still be obeyed,
+        or a rolling restart would strand the override entirely."""
+        from router import handle_playback_override
+
+        fake = self._router(monkeypatch)
+        resp = _run(handle_playback_override(_FakeRequest({"force": True})))
+        assert json.loads(resp.text)["cleared"] is True
+
+
+class TestStartupGrace:
+    """A freshly started player may not declare playback external.
+
+    Live: restarting beo-player-beoplay while B&O radio was on made its
+    first notification look like a takeover — it had lost the track uri
+    that marks the stream as ours — and the router dropped the active
+    source, so transport addressed the wrong backend.
+    """
+
+    @staticmethod
+    def _player():
+        from lib.player_base import PlayerBase
+
+        class _P(PlayerBase):
+            id = "beoplay"
+            name = "Test"
+
+            async def play(self, **kw): return True
+            async def pause(self): return True
+            async def resume(self): return True
+            async def stop(self): return True
+            async def next_track(self): return True
+            async def prev_track(self): return True
+            async def get_state(self): return "stopped"
+
+        p = _P()
+        p._http_session = MagicMock()
+        p._session_ready = MagicMock(return_value=True)
+        return p
+
+    def test_override_suppressed_right_after_startup(self):
+        p = self._player()
+        _run(p.notify_router_playback_override(force=True))
+        p._session_ready.assert_not_called()   # bailed before touching the router
+
+    def test_override_sent_once_the_grace_has_passed(self, monkeypatch):
+        from lib import player_base as pb
+        from lib.timings import PLAYER_STARTUP_GRACE
+
+        p = self._player()
+        p._started_at = time.monotonic() - (PLAYER_STARTUP_GRACE + 1)
+        monkeypatch.setattr(pb, "PLAYER_STARTUP_GRACE", PLAYER_STARTUP_GRACE)
+        _run(p.notify_router_playback_override(force=True))
+        p._session_ready.assert_called()       # got past the grace check

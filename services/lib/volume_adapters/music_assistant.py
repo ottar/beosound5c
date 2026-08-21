@@ -18,13 +18,10 @@ import logging
 
 import aiohttp
 
+from ..endpoints import PLAYER_PORT
 from .base import VolumeAdapter
 
 logger = logging.getLogger("beo-router.volume.music_assistant")
-
-# Matches lib.player_base port for the music_assistant player
-# (see service-registry.sh: "Music Assistant Player (Port 8766)").
-PLAYER_PORT = 8766
 
 
 class MusicAssistantVolume(VolumeAdapter):

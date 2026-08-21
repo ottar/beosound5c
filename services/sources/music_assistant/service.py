@@ -33,6 +33,36 @@ log = logging.getLogger('beo-music-assistant')
 BROWSE_LIMIT = 500
 BROWSE_MAX_ITEMS = 10000
 
+# Browse payloads are expensive to build and are refetched constantly: the
+# categories share one preloaded iframe, and re-parenting it on every view
+# switch reloads its document, so picking ARTISTS after ALBUMS re-runs the
+# whole listing. Measured against the live server (2297 albums / 10000
+# tracks): artists 0.3s, albums 1.6s, tracks 20s — the last one dominated
+# by MA paging 500 rows at a time (batching the pages concurrently made no
+# difference, MA serializes them server-side).
+#
+# So cache the finished payload, and serve a stale entry immediately while
+# refreshing it in the background: a library listing that is a few minutes
+# out of date is harmless, whereas a 20s wait for TRACKS is not. MA's own
+# library-mutation events invalidate early when the library really changes.
+BROWSE_CACHE_TTL = 600.0
+# MA events that mean a listing's *contents* changed. Deliberately an
+# allowlist rather than a media_item_* prefix match: media_item_played fires
+# on every track change, and playing a song does not alter any listing. That
+# prefix match emptied the cache dozens of times a session, which cost us the
+# one thing the cache is for — on 2026-08-08 the MA server's apple_music
+# provider wedged, and because a track had played since the last fetch there
+# was no stale DISCOVER left to fall back on, so the view went empty instead
+# of showing slightly old recommendations.
+LIBRARY_EVENTS = frozenset({
+    "media_item_added", "media_item_updated", "media_item_deleted",
+})
+# Paths worth having ready before the user asks. Ordered cheapest-first so
+# the common categories are warm long before TRACKS finishes. RADIOS is
+# left out deliberately: it is a small listing and rarely the first thing
+# opened, so it is cached on first use rather than at startup.
+PREWARM_PATHS = ["discover", "artists", "playlists", "albums", "tracks"]
+
 ROOT_CATEGORIES = [
     {"type": "category", "name": "Discover", "id": "discover", "path": "discover",
      "icon": "compass", "color": "#00CEC9"},
@@ -44,8 +74,9 @@ ROOT_CATEGORIES = [
      "icon": "playlist", "color": "#A29BFE"},
     {"type": "category", "name": "Tracks", "id": "tracks", "path": "tracks",
      "icon": "music-notes", "color": "#F9CA24"},
-    {"type": "category", "name": "Radio", "id": "radios", "path": "radios",
-     "icon": "radio", "color": "#FF6B6B"},
+    # No Radio category: radio is the speaker's own source, browsed by
+    # sources/beoradio under the top-level RADIO menu. The "radios" browse
+    # path below still answers, so a saved deep link keeps working.
 ]
 
 
@@ -74,6 +105,16 @@ class MusicAssistantSource(SourceBase):
         self._client: MAClient | None = None
         self._playing_state = "stopped"
         self._current: dict | None = None  # last item played via this source
+        # path -> (fetched_at, payload); see BROWSE_CACHE_TTL.
+        self._browse_cache: dict[str, tuple[float, dict]] = {}
+        # path -> task, so concurrent requests for the same path (the arc
+        # list re-sends 'open-path' a few times on a view switch) share one
+        # MA fetch instead of stacking 20s track listings on top of another.
+        self._browse_inflight: dict[str, asyncio.Task] = {}
+        # Provider instance ids + domains the MA server currently has, used
+        # to drop artwork we know it cannot serve (see _image_of). Empty
+        # until the first successful fetch, which disables the filter.
+        self._providers: set[str] = set()
 
     # ── Lifecycle ──
 
@@ -81,9 +122,10 @@ class MusicAssistantSource(SourceBase):
         if cfg("player", "type", default="") != "music_assistant":
             log.warning("player.type is not music_assistant — MA URIs "
                         "won't be playable on the active player")
-        self._client = MAClient()
+        self._client = MAClient(on_event=self._on_ma_event)
         await self._client.start()
         await self.register("available")
+        self._spawn(self._prewarm_browse(), name="browse_prewarm")
         log.info("Music Assistant source ready (%s)", self._client.ws_url)
 
     async def on_stop(self):
@@ -98,7 +140,7 @@ class MusicAssistantSource(SourceBase):
     async def _handle_browse(self, request):
         path = request.query.get("path", "").strip("/")
         try:
-            result = await self._browse(path)
+            result = await self._browse_cached(path)
             return web.json_response(result, headers=self._cors_headers())
         except MAClientError as e:
             log.warning("Browse failed for path=%s: %s", path, e)
@@ -108,6 +150,93 @@ class MusicAssistantSource(SourceBase):
             log.exception("Browse error for path=%s", path)
             return web.json_response({"error": str(e)}, status=500,
                                      headers=self._cors_headers())
+
+    # ── Browse cache ──
+
+    async def _browse_cached(self, path: str) -> dict:
+        """Cached _browse with stale-while-revalidate (see BROWSE_CACHE_TTL).
+
+        Fresh hit → served straight from memory. Stale hit → served
+        immediately and refreshed in the background. Miss → awaited, with
+        concurrent callers for the same path sharing the one fetch.
+        """
+        entry = self._browse_cache.get(path)
+        if entry is not None:
+            age = time.monotonic() - entry[0]
+            if age >= BROWSE_CACHE_TTL:
+                self._spawn(self._browse_fetch(path), name=f"browse_refresh:{path}")
+            return entry[1]
+        return await self._browse_fetch(path)
+
+    async def _browse_fetch(self, path: str) -> dict:
+        """Fetch (or join the in-flight fetch of) one browse path and cache it."""
+        task = self._browse_inflight.get(path)
+        if task is None:
+            task = asyncio.ensure_future(self._browse(path))
+            self._browse_inflight[path] = task
+            task.add_done_callback(
+                lambda _t, p=path: self._browse_inflight.pop(p, None))
+        result = await asyncio.shield(task)
+        self._browse_cache[path] = (time.monotonic(), result)
+        return result
+
+    async def _prewarm_browse(self):
+        """Fill the cache in the background so the first view switch is
+        instant. Sequential and unhurried — MA serializes these listings
+        anyway, and a startup burst would compete with playback."""
+        if not await self._client.wait_connected():
+            return
+        await self._refresh_providers()
+        for path in PREWARM_PATHS:
+            try:
+                t = time.monotonic()
+                result = await self._browse_fetch(path)
+                log.info("Prewarmed %s: %d items in %.1fs", path,
+                         len(result.get("items") or []), time.monotonic() - t)
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                log.warning("Prewarm of %s failed: %s", path, e)
+            await asyncio.sleep(1)
+
+    async def _refresh_providers(self):
+        """Record which provider instances the server actually has.
+
+        Library rows keep the provider instance id that was current when
+        they were synced, and MA does not rewrite them when a provider is
+        removed and re-added under a new id. Its imageproxy then 404s for
+        every one of those images — live on 10.0.0.10 that is ~26% of the
+        album shelf, all pointing at a filesystem_local instance the server
+        no longer runs. Knowing the live set lets _image_of skip them, so
+        those rows fall back to the list's own placeholder instead of
+        showing a broken image.
+        """
+        try:
+            providers = await self._client.call("providers")
+        except Exception as e:
+            log.warning("Could not list MA providers: %s", e)
+            return
+        live = set()
+        for p in providers or []:
+            if not isinstance(p, dict) or p.get("available") is False:
+                continue
+            for key in ("instance_id", "domain"):
+                if p.get(key):
+                    live.add(str(p[key]))
+        if live:
+            self._providers = live
+            log.info("MA providers available: %d", len(live))
+
+    async def _on_ma_event(self, event: dict):
+        """Drop cached listings when MA says the library changed — the TTL
+        alone would leave an added/removed album invisible for minutes.
+
+        Only genuine mutations count, see LIBRARY_EVENTS."""
+        etype = event.get("event") or ""
+        if etype in LIBRARY_EVENTS and self._browse_cache:
+            log.info("Library event %s — dropping %d cached listings",
+                     etype, len(self._browse_cache))
+            self._browse_cache.clear()
 
     async def _browse(self, path: str) -> dict:
         # On-demand drill by full MA URI (context-menu "Go to artist/album").
@@ -352,10 +481,36 @@ class MusicAssistantSource(SourceBase):
     def _listing(self, name, path, parent, items) -> dict:
         return {"path": path, "parent": parent, "name": name, "items": items}
 
+    def _servable(self, image: dict) -> bool:
+        """False for an image MA cannot serve: one whose provider instance
+        is gone from the server. Remotely accessible images bypass MA
+        entirely, so they stand regardless of their provider."""
+        if image.get("remotely_accessible"):
+            return True
+        provider = str(image.get("provider") or "")
+        if not provider or not self._providers:
+            return True   # nothing to check against — assume it works
+        return provider in self._providers
+
     def _image_of(self, item: dict) -> str:
+        """Best artwork URL for a media item.
+
+        MA merges providers, so an album held both locally and on a
+        streaming service carries several thumbs. Prefer a remotely
+        accessible one: it comes straight from the provider's CDN instead
+        of a round-trip through MA's imageproxy, and — measured live on
+        10.0.0.10 — the local ones are the fragile half. Images from a
+        provider instance the server no longer has are skipped entirely
+        (see _refresh_providers); a placeholder beats a broken image.
+        """
         images = ((item.get("metadata") or {}).get("images")) or []
-        for img in images:
-            if img.get("type") in ("thumb", None):
+        thumbs = [i for i in images
+                  if i.get("type") in ("thumb", None) and self._servable(i)]
+        for candidates in (
+            [i for i in thumbs if i.get("remotely_accessible")],
+            thumbs,
+        ):
+            for img in candidates:
                 url = self._client.image_url_for(img)
                 if url:
                     return url
@@ -441,7 +596,7 @@ class MusicAssistantSource(SourceBase):
             return {"status": "ok"}
 
         if cmd == "stop":
-            await self.player_stop()
+            await self.player_stop(clear_queue=self.is_source_switch(data))
             self._playing_state = "stopped"
             await self.register("available")
             return {"status": "ok"}

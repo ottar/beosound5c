@@ -23,7 +23,7 @@ from aiohttp import web, ClientSession
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from lib.config import cfg
-from lib.endpoints import player_url
+from lib.endpoints import BEOPLAY_PLAYER_PORT, player_url, player_url_for
 from lib.source_base import SourceBase
 
 logging.basicConfig(level=logging.INFO, format='[%(levelname)s] %(message)s')
@@ -507,7 +507,10 @@ class RadioService(SourceBase):
         ``player_play(url=...)`` to the beoplay player backend."""
         try:
             async with self._http_session.get(
-                player_url("/beoplay/radio_favorites"), timeout=15
+                # The beoplay player owns the speakers on its own port now,
+                # so this is no longer whatever holds the shared PLAYER_PORT.
+                player_url_for(BEOPLAY_PLAYER_PORT, "/beoplay/radio_favorites"),
+                timeout=15
             ) as resp:
                 if resp.status != 200:
                     log.warning("BeoPlay favourites fetch returned %d", resp.status)

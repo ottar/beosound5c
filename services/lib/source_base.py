@@ -47,9 +47,11 @@ from .config import cfg
 from .correlation import set_id, HEADER as CID_HEADER
 from .endpoints import (
     PLAYER_COMMAND,
+    PLAYER_PORT,
     ROUTER_BROADCAST,
     ROUTER_MEDIA,
     ROUTER_SOURCE,
+    player_url_for,
     source_url,
 )
 from .loop_monitor import LoopMonitor
@@ -75,6 +77,10 @@ class SourceBase:
     player: str = "local"    # "local" or "remote" — set via _detect_player()
     action_map: dict = {}
     manages_queue: bool = False  # True if source manages its own playlist/queue
+    # Which beo-player-* service plays this source's media.  Only Beotone
+    # overrides it: it runs its own player alongside the shared one so both
+    # sources stay selectable without a restart (see endpoints.py).
+    player_port: int = PLAYER_PORT
 
     def _detect_player(self):
         """Set self.player based on configured player type."""
@@ -114,6 +120,7 @@ class SourceBase:
                 "menu_preset": self.id,
                 "handles": list(self.action_map.keys()),
                 "player": self.player,
+                "player_port": self.player_port,
                 "manages_queue": self.manages_queue,
             })
         if navigate:
@@ -270,13 +277,22 @@ class SourceBase:
 
     # ── Player service client helpers ──
 
+    def _player_base_url(self) -> str:
+        """Base URL of *this source's* player service.
+
+        Not the module-level PLAYER_COMMAND_URL: Beotone's player runs on
+        its own port alongside the shared one, so a source has to address
+        the player that actually plays its media (see player_port).
+        """
+        return player_url_for(self.player_port, "/player")
+
     async def _player_post(self, endpoint, json_data=None) -> bool:
         """POST to player service, return True on success."""
         # play can take 5-10s on Sonos (SoCo play_uri is blocking)
         timeout = 15 if endpoint == "play" else 5
         try:
             async with self._http_session.post(
-                f"{PLAYER_COMMAND_URL}/{endpoint}",
+                f"{self._player_base_url()}/{endpoint}",
                 json=json_data or {},
                 timeout=timeout,
             ) as resp:
@@ -292,7 +308,7 @@ class SourceBase:
         """GET from player service, return JSON dict or None."""
         try:
             async with self._http_session.get(
-                f"{PLAYER_COMMAND_URL}/{endpoint}",
+                f"{self._player_base_url()}/{endpoint}",
                 timeout=5,
             ) as resp:
                 if resp.status == 200:
@@ -374,9 +390,24 @@ class SourceBase:
         _action_ts_ctx.set(ts)
         return await self._player_post("prev", {"action_ts": ts})
 
-    async def player_stop(self) -> bool:
+    async def player_stop(self, clear_queue: bool = False) -> bool:
+        """Stop playback.  ``clear_queue`` also drops the player's queue.
+
+        Used when the router hands the speaker to a source backed by a
+        different player: a plain stop can leave the queue parked on the
+        speaker, ready to be resumed behind the new backend's back.
+        """
         ts = _action_ts_ctx.get() or self._action_ts or 0
-        return await self._player_post("stop", {"action_ts": ts})
+        payload = {"action_ts": ts}
+        if clear_queue:
+            payload["clear_queue"] = True
+        return await self._player_post("stop", payload)
+
+    @staticmethod
+    def is_source_switch(data: dict) -> bool:
+        """True when this stop is the router handing off to another source
+        whose playback runs on a different player (see SourceRegistry)."""
+        return (data or {}).get("reason") == "source_switch"
 
     async def player_state(self) -> str:
         """Get the player's current state ("playing"|"paused"|"stopped"|"unknown")."""

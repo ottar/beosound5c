@@ -15,7 +15,7 @@ the user selects one in the JOIN/speakers view.
 Speaker grouping uses MA's native group commands (players/cmd/group /
 ungroup) and is exposed through the same /player/network + /player/join
 endpoints the Sonos JOIN feature uses, plus /player/select_target for
-switching the playback target (transferring the queue when playing).
+switching which speaker it controls (control only — the queue never moves).
 
 Sources start playback through the normal PlayerBase play() contract
 (player_queues/play_media) — unlike the beosound5c_extension fork,
@@ -35,6 +35,7 @@ import aiohttp
 from aiohttp import web
 
 from lib.config import cfg
+from lib.endpoints import ROUTER_SOURCE
 from lib.ma_client import MAClient, MAClientError
 from lib.player_base import PlayerBase
 from lib.timings import USER_ACTION_HORIZON
@@ -82,6 +83,11 @@ class MusicAssistantPlayer(PlayerBase):
         # B&O provider collapses the stream right after a member leaves.
         self._last_ungroup_ts = 0.0
         self._ungroup_resume_pending = False
+        # Last JOIN source state pushed to the router (see
+        # _update_join_visibility). "gone" is the router's own default for a
+        # config-created source, so starting there makes the first update a
+        # no-op while only one speaker is available.
+        self._join_state = "gone"
         # Only report MA volume to the router's arc when the volume
         # adapter is MA too — with e.g. volume.type=beoplay the wheel
         # drives the speaker's hardware volume and the two scales differ.
@@ -203,6 +209,32 @@ class MusicAssistantPlayer(PlayerBase):
 
     async def stop(self) -> bool:
         return await self._transport("stop")
+
+    async def clear_queue(self) -> bool:
+        """Empty the MA queue for the current target.
+
+        Only used on a handoff to Beotone: a stopped MA queue survives on
+        the target, so anything that later resumes the player — MA itself,
+        the B&O app, our own ungroup auto-resume — would push MA audio at a
+        speaker Beotone now owns.
+        """
+        # Cancel any pending ungroup auto-resume first. If we ungrouped in
+        # the last UNGROUP_RESUME_WINDOW_S, the stop we just issued looks
+        # exactly like the B&O provider collapsing the stream, and we would
+        # resume into a speaker Beotone has just taken over.
+        if self._ungroup_resume_pending:
+            logger.info("Handoff — cancelling pending ungroup auto-resume")
+            self._ungroup_resume_pending = False
+        if not self._target_id:
+            return False
+        try:
+            await self._client.call("player_queues/clear",
+                                    queue_id=self._target_id)
+            logger.info("Cleared MA queue for %s", self._target_id)
+            return True
+        except MAClientError as e:
+            logger.warning("Could not clear MA queue: %s", e)
+            return False
 
     async def set_shuffle(self, enabled: bool) -> bool:
         if not self._target_id:
@@ -518,10 +550,14 @@ class MusicAssistantPlayer(PlayerBase):
                                      headers=self._cors_headers())
 
     async def _handle_select_target(self, request) -> web.Response:
-        """POST /player/select_target {"id": ...} — switch the playback target.
+        """POST /player/select_target {"id": ...} — choose the speaker this
+        BeoSound controls.
 
-        Transfers the active queue when something is playing so the music
-        follows the selection.
+        Control only: playback and the queue stay where they are. This used
+        to transfer the queue so the music followed the selection, but that
+        made it impossible to pick a room *before* starting something there
+        — and it moved audio on what reads as a navigation gesture. To move
+        the music, start it again from the room you want it in.
         """
         self._stamp_command()
         data = await self._json_body(request)
@@ -530,19 +566,9 @@ class MusicAssistantPlayer(PlayerBase):
         if not player or not player.get("available"):
             return web.json_response({"error": f"player not available: {pid}"},
                                      status=404, headers=self._cors_headers())
-        old_target = self._target_id
-        if pid == old_target:
+        if pid == self._target_id:
             return web.json_response({"status": "ok", "target": pid},
                                      headers=self._cors_headers())
-        try:
-            if old_target and self._current_playback_state == "playing":
-                await self._client.call("player_queues/transfer",
-                                        source_queue_id=old_target,
-                                        target_queue_id=pid, auto_play=True)
-                logger.info("Transferred queue %s → %s",
-                            self._player_name(old_target), self._player_name(pid))
-        except MAClientError as e:
-            logger.warning("Queue transfer failed (continuing): %s", e)
         self._set_target(pid)
         self._current_track_id = None  # force a fresh media broadcast
         await self._refresh_target_state()
@@ -604,20 +630,16 @@ class MusicAssistantPlayer(PlayerBase):
                                      headers=self._cors_headers())
 
     async def _handle_resync(self, request) -> web.Response:
-        """GET /player/resync — refresh the MA player list."""
+        """GET /player/resync — refresh the MA player list and re-register
+        JOIN (the router probes this on startup to rebuild its menu)."""
         try:
             await self._sync_players()
+            await self._update_join_visibility(startup=True)
             return web.json_response({"resynced": True},
                                      headers=self._cors_headers())
         except Exception as e:
             return web.json_response({"resynced": False, "error": str(e)},
                                      headers=self._cors_headers())
-
-    async def _json_body(self, request) -> dict:
-        try:
-            return await request.json()
-        except Exception:
-            return {}
 
     # ── PlayerBase hooks ──
 
@@ -638,9 +660,62 @@ class MusicAssistantPlayer(PlayerBase):
         self._restore_target()
         if self._target_id:
             await self._refresh_target_state()
-        # NOTE: the JOIN menu source is deliberately NOT registered for MA —
-        # speaker grouping/target selection lives in the double-GO speaker
-        # overlay (web/js/speaker-overlay.js) instead of a menu entry.
+        # Registered in the background: the retry loop waits out a router
+        # that is still starting, and must not stall the connect callback.
+        self._spawn(self._update_join_visibility(startup=True),
+                    name="join_register")
+
+    # ── JOIN menu source ──
+    #
+    # The JOIN menu entry itself is injected by the router for grouping-capable
+    # players (router._parse_menu), but it stays hidden until the source
+    # registers as available — same contract the Sonos JOIN feature uses.
+    # The double-GO speaker overlay (web/js/speaker-overlay.js) remains the
+    # quick path; the menu entry is the browsable one.
+
+    async def _register_join_source(self, state: str) -> bool:
+        """Register or update the JOIN source on the router."""
+        if not self._session_ready():
+            return False
+        try:
+            async with self._http_session.post(
+                ROUTER_SOURCE,
+                json={"id": "join", "state": state, "name": "Join"},
+                timeout=aiohttp.ClientTimeout(total=3.0),
+            ) as resp:
+                if resp.status != 200:
+                    logger.debug("JOIN source %s: HTTP %d", state, resp.status)
+                return resp.status == 200
+        except Exception as e:
+            logger.debug("Could not register JOIN source: %s", e)
+            return False
+
+    async def _update_join_visibility(self, *, startup: bool = False):
+        """Show JOIN while more than one MA player is available — with a
+        single speaker there is nothing to group with or play on.
+
+        ``startup=True`` re-registers unconditionally and retries, for the
+        two cases where our cached state cannot be trusted: our own start
+        (the router may not be listening yet) and the router's post-restart
+        /player/resync probe (its registry is back at "gone").
+        """
+        available = len(self._available_players())
+        state = "available" if available > 1 else "gone"
+        if state == self._join_state and not startup:
+            return
+        # Only "available" is worth retrying — "gone" is already the router's
+        # default, so a router that is not up yet needs no convincing.
+        attempts = 10 if (startup and state == "available") else 1
+        for attempt in range(attempts):
+            if await self._register_join_source(state):
+                if state != self._join_state:
+                    logger.info("JOIN source %s (%d MA players available)",
+                                state, available)
+                self._join_state = state
+                return
+            if attempt < attempts - 1:
+                await asyncio.sleep(3)
+        logger.warning("Could not register JOIN source as '%s'", state)
 
     async def _sync_players(self):
         players = await self._client.call("players/all")
@@ -671,10 +746,12 @@ class MusicAssistantPlayer(PlayerBase):
         if etype in ("player_added", "player_updated"):
             if isinstance(data, dict) and data.get("player_id"):
                 self._players[data["player_id"]] = data
+            await self._update_join_visibility()
             if oid == self._target_id and isinstance(data, dict):
                 await self._process_target_state(data)
         elif etype == "player_removed":
             self._players.pop(oid, None)
+            await self._update_join_visibility()
         elif etype == "queue_updated" and oid == self._target_id:
             if isinstance(data, dict):
                 self._apply_queue_position(data)
@@ -772,6 +849,10 @@ class MusicAssistantPlayer(PlayerBase):
                     "state": state,
                     "volume": player.get("volume_level") or 0,
                     "speaker_ip": self._player_name(player.get("player_id", "")),
+                    # Names us as the origin of this media, so the router can
+                    # send the volume wheel back to the player that produced
+                    # it when no source is active (see _active_volume_adapter).
+                    "player_id": self.id,
                     "service": "Music Assistant",
                     "uri": cm.get("uri") or "",
                     "timestamp": int(time.time()),

@@ -18,7 +18,18 @@ any new ``localhost:87xx`` string outside this module.
 from __future__ import annotations
 
 # ── Fixed service ports ────────────────────────────────────────────────
-PLAYER_PORT = 8766   # beo-player-* (exactly one active per device)
+# PLAYER_PORT is the *default* player port.  Every player implementation
+# binds it and only one of them runs at a time — except Beotone, which is
+# deliberately run alongside Music Assistant so both sources stay live and
+# switchable from the menu without a service restart.  That is why it needs
+# a port of its own: see BEOTONE_PLAYER_PORT and Source.player_port, which
+# is how callers find the right player for the source they are acting on.
+PLAYER_PORT = 8766   # beo-player-* (the mutually exclusive players)
+BEOTONE_PLAYER_PORT = 8784  # beo-player-beotone (runs alongside the above)
+BEOPLAY_PLAYER_PORT = 8785  # beo-player-beoplay (ditto — owns the speakers
+                            # themselves over NetworkLink: B&O radio plus the
+                            # GO-menu grouping, both backend-neutral)
+BEORADIO_SOURCE_PORT = 8786  # beo-source-beoradio (B&O radio browse)
 INPUT_PORT = 8767    # beo-input (hardware HID + LED + webhook)
 ROUTER_PORT = 8770   # beo-router
 SPOTIFY_PORT = 8771  # beo-source-spotify (also canvas endpoint)
@@ -31,8 +42,34 @@ _BASE = "http://localhost"
 
 # ── URL builders ───────────────────────────────────────────────────────
 def player_url(path: str) -> str:
-    """Return ``http://localhost:8766<path>``.  ``path`` must start with ``/``."""
+    """Return ``http://localhost:8766<path>``.  ``path`` must start with ``/``.
+
+    This is the *default* player only.  Anything acting on behalf of a
+    specific source should use :func:`player_url_for` with that source's
+    ``player_port`` instead, so Beotone is addressed on its own port.
+    """
     return f"{_BASE}:{PLAYER_PORT}{path}"
+
+
+def player_url_for(port: int, path: str) -> str:
+    """Return a URL for a specific player port.  ``path`` starts with ``/``."""
+    return f"{_BASE}:{port}{path}"
+
+
+# Player id -> port, for the players that do not share PLAYER_PORT.  Used
+# to reach whoever owns the audio when no source of ours is active — a
+# station on the speaker, or someone pushing DLNA at it — since there is
+# no Source to carry a player_port in that case.  Players stamp their id
+# on the media they publish (``player_id``), which is the key here.
+PLAYER_PORTS = {
+    "beotone": BEOTONE_PLAYER_PORT,
+    "beoplay": BEOPLAY_PLAYER_PORT,
+}
+
+
+def player_port_for(player_id: str | None) -> int:
+    """Port of the named player; the shared default for everything else."""
+    return PLAYER_PORTS.get(player_id or "", PLAYER_PORT)
 
 
 def router_url(path: str) -> str:

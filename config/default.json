@@ -1,7 +1,6 @@
 {
   "device": "Development",
   "setup_complete": false,
-
   "menu": {
     "PLAYING": "playing",
     "JOIN": "join",
@@ -12,30 +11,62 @@
     "TIDAL": "tidal",
     "PLEX": "plex",
     "NEWS": "news",
-    "RADIO": "radio",
+    "RADIO": "beoradio",
     "SCENES": "scenes",
-    "LYS": { "id": "lights", "visible": "always" },
-    "SECURITY": { "url": "softarc/security.html" },
-    "WEATHER": { "url": "softarc/weather.html" },
+    "LYS": {
+      "id": "lights",
+      "visible": "always"
+    },
+    "SECURITY": {
+      "url": "softarc/security.html"
+    },
+    "WEATHER": {
+      "url": "softarc/weather.html"
+    },
     "SYSTEM": "system",
     "SHOWING": "showing"
   },
-
   "scenes": [
-    { "id": "dinner", "name": "Dinner", "icon": "fork-knife", "color": "#fa0" },
-    { "id": "cozy", "name": "Cozy", "icon": "fire", "color": "#fa0" },
-    { "id": "all_on", "name": "All on", "icon": "sun", "color": "#fa0" },
-    { "id": "all_off", "name": "All off", "icon": "power", "color": "#c55" }
+    {
+      "id": "dinner",
+      "name": "Dinner",
+      "icon": "fork-knife",
+      "color": "#fa0"
+    },
+    {
+      "id": "cozy",
+      "name": "Cozy",
+      "icon": "fire",
+      "color": "#fa0"
+    },
+    {
+      "id": "all_on",
+      "name": "All on",
+      "icon": "sun",
+      "color": "#fa0"
+    },
+    {
+      "id": "all_off",
+      "name": "All off",
+      "icon": "power",
+      "color": "#c55"
+    }
   ],
-
-  "player": { "type": "sonos", "ip": "192.168.1.100" },
-  "bluetooth": { "remote_mac": "" },
+  "player": {
+    "type": "sonos",
+    "ip": "192.168.1.100"
+  },
+  "bluetooth": {
+    "remote_mac": ""
+  },
   "home_assistant": {
     "url": "http://homeassistant.local:8123",
     "webhook_url": "http://homeassistant.local:8123/api/webhook/beosound5c",
     "label": "bs5c"
   },
-  "transport": { "mode": "webhook" },
+  "transport": {
+    "mode": "webhook"
+  },
   "volume": {
     "type": "sonos",
     "host": "192.168.1.100",
@@ -43,24 +74,64 @@
     "step": 3,
     "output_name": "Sonos"
   },
-  "cd": { "device": "/dev/sr0" },
-  "weather": { "name": "Bergen", "lat": 60.393, "lon": 5.3242, "altitude": 12 },
-  "screensaver": { "timeout": 10, "content": "clock" },
-  "join": { "overlay_timeout": 15 },
+  "cd": {
+    "device": "/dev/sr0"
+  },
+  "weather": {
+    "name": "Bergen",
+    "lat": 60.393,
+    "lon": 5.3242,
+    "altitude": 12
+  },
+  "screensaver": {
+    "timeout": 10,
+    "content": "clock"
+  },
+  "join": {
+    "overlay_timeout": 15
+  },
   "beotone": {
     "host": "",
     "port": 8000,
     "speaker_ip": "",
     "hide_tidal": true
   },
-  "music_assistant": { "url": "" },
-  "spotify": { "client_id": "" },
-  "radio": { "source": "radio" },
-  "news": { "guardian_api_key": "test" },
+  "beoplay": {
+    "speakers": [],
+    "default_speaker": "",
+    "ignore_sources": [
+      "HDMI_A",
+      "TV"
+    ]
+  },
+  "music_assistant": {
+    "url": ""
+  },
+  "spotify": {
+    "client_id": ""
+  },
+  "radio": {},
+  "news": {
+    "guardian_api_key": "test"
+  },
   "masterlink": {
     "role": "master",
-    "ir": { "audio": true, "video": true },
-    "provider": { "nmusic_source": "", "nradio_source": "" },
-    "link": { "sources": [] }
+    "ir": {
+      "audio": true,
+      "video": true
+    },
+    "provider": {
+      "nmusic_source": "",
+      "nradio_source": ""
+    },
+    "link": {
+      "sources": []
+    }
+  },
+  "beoradio": {
+    "source": [
+      "radio",
+      "n.radio"
+    ]
   }
 }

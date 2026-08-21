@@ -35,16 +35,15 @@ from lib.correlation import (
 )
 from lib.background_tasks import BackgroundTaskSet
 from lib.endpoints import (
+    BEOPLAY_PLAYER_PORT,
     INPUT_WEBHOOK,
     MIXER_ML_STANDBY,
     PLAYER_ANNOUNCE,
     PLAYER_JOIN,
-    PLAYER_MEDIA,
-    PLAYER_PLAY_FROM_QUEUE,
-    PLAYER_STATE,
-    PLAYER_STOP,
-    PLAYER_TRACK_URI,
-    player_url,
+    PLAYER_PORT,
+    PLAYER_PORTS,
+    player_port_for,
+    player_url_for,
     spotify_canvas_url,
 )
 from lib.loop_monitor import LoopMonitor
@@ -88,6 +87,9 @@ class EventRouter:
         self._pre_mute_vol: float = 30.0
         self._session: aiohttp.ClientSession | None = None
         self._volume = None
+        # source id -> adapter; see the build in start(). Empty until then,
+        # so every lookup falls back to self._volume.
+        self._volume_adapters: dict = {}
         self._accept_player_volume = False
         self._menu_order: list[dict] = []
         self._local_button_views: set[str] = {"menu/system"}
@@ -155,14 +157,23 @@ class EventRouter:
             if sid in STATIC_VIEWS:
                 continue
             source = cfg(sid, "source", default=None) or item["config"].get("source")
-            if source:
-                if source in self._source_buttons:
+            # A string or a list: B&O radio answers to both RADIO and
+            # N.RADIO on a Beolink 1000, and one source owning several
+            # remote buttons is the normal case, not an exception.
+            buttons = [source] if isinstance(source, str) else list(source or [])
+            for button in (str(b).strip().lower() for b in buttons if str(b).strip()):
+                if button in self._source_buttons:
                     logger.warning("Duplicate source button '%s': %s and %s both mapped — %s wins",
-                                   source, self._source_buttons[source], sid, sid)
-                self._source_buttons[source] = sid
+                                   button, self._source_buttons[button], sid, sid)
+                self._source_buttons[button] = sid
 
-        _AUDIO_BUTTONS = {"radio", "amem", "cd", "n.radio", "n.music", "spotify"}
-        _VIDEO_BUTTONS = {"tv", "v.aux", "a.aux", "vmem", "dvd", "dtv", "pc",
+        # A.AUX is Beo4's *audio* aux (V.AUX is the video one) — it was in
+        # the video set, so a box whose only mapped button was a.aux, which
+        # is what music_assistant.source defaults to, declared itself a
+        # video-only device and answered no Audio events at all.
+        _AUDIO_BUTTONS = {"radio", "amem", "cd", "n.radio", "n.music",
+                          "spotify", "a.aux"}
+        _VIDEO_BUTTONS = {"tv", "v.aux", "vmem", "dvd", "dtv", "pc",
                           "youtube", "doorcam", "photo", "usb2"}
         mapped = set(self._source_buttons.keys())
         if cfg("remote", "handle_all", default=False):
@@ -208,6 +219,40 @@ class EventRouter:
             logger.info("Volume reports from player: ignored (adapter=%s, player=%s)",
                          adapter_type, player_type)
 
+        # Adapters keyed by *source id*.  Music Assistant and Beotone reach
+        # the same speaker's volume by completely different routes (the MA
+        # player service vs Beotone's REST API), and both players can now be
+        # running, so one adapter picked at startup is not enough — the
+        # wheel has to drive whichever source is actually playing.  Their
+        # volume-type names double as source ids, which is what makes the
+        # lookup direct.  Only built when the volume follows the player at
+        # all: an explicit volume.type pinned to hardware (beoplay, c4amp,
+        # …) means the user wants that one adapter regardless of source.
+        self._volume_adapters = {adapter_type: self._volume}
+        # The speakers can be driven directly — B&O radio, or someone
+        # pushing DLNA at a speaker — with no source involved at all. Keyed
+        # by the player id the beoplay service stamps on its media, so the
+        # wheel reaches the speaker being listened to instead of whichever
+        # backend happens to be the default.
+        if self._source_configured("beoplay"):
+            try:
+                self._volume_adapters["beoplay"] = create_volume_adapter(
+                    self._session, "beoplay_service")
+            except Exception as e:
+                logger.warning("Could not build beoplay volume adapter: %s", e)
+        if adapter_type in ("music_assistant", "beotone"):
+            for extra in ("music_assistant", "beotone"):
+                if extra in self._volume_adapters or not self._source_configured(extra):
+                    continue
+                try:
+                    self._volume_adapters[extra] = create_volume_adapter(
+                        self._session, extra)
+                    logger.info("Volume adapter: %s built alongside %s",
+                                extra, adapter_type)
+                except Exception as e:
+                    logger.warning("Could not build %s volume adapter: %s",
+                                   extra, e)
+
         from lib.music_video import MusicVideoClient
         self._music_video_client = MusicVideoClient()
         logger.info("Music video lookup: enabled (Invidious, no API key required)")
@@ -235,12 +280,42 @@ class EventRouter:
         self._last_activity = time.monotonic()
         self._standby_dispatched = False
 
+    # ── Player addressing ──
+
+    def _player_base(self, source=None) -> str:
+        """Base URL of the player service that drives ``source``.
+
+        Several players run at once, so "the player" only means something
+        relative to a source.  ``source`` defaults to whatever is active.
+
+        With nothing active, fall back to whoever owns the audio rather
+        than to the shared default: after an external takeover — a DLNA
+        push at a speaker, or the B&O app — the active source is cleared,
+        and transport aimed at the default player would command a backend
+        that is silent while the speakers play on. The media we are
+        showing names the player that produced it.
+        """
+        src = source if source is not None else self.registry.active_source
+        if src is not None:
+            return player_url_for(getattr(src, "player_port", 0) or PLAYER_PORT,
+                                  "/player")
+        # Nothing of ours is playing, so whatever is audible is the
+        # speakers' own — radio, an alarm, a DLNA push. Address them over
+        # NetworkLink rather than trusting whichever player last stamped
+        # the media: Music Assistant narrates the same speakers and wins
+        # that race about half the time, and its transport controls reach
+        # its own queue, not the speaker's source.
+        if self._source_configured("beoplay"):
+            return player_url_for(BEOPLAY_PLAYER_PORT, "/player")
+        owner = (self.media.state or {}).get("player_id")
+        return player_url_for(player_port_for(owner), "/player")
+
     # ── Player queries ──
 
-    async def _is_player_active(self) -> bool:
+    async def _player_says_playing(self, base: str) -> bool:
         try:
             async with self._session.get(
-                PLAYER_STATE,
+                f"{base}/state",
                 timeout=aiohttp.ClientTimeout(total=1.0),
             ) as resp:
                 if resp.status == 200:
@@ -249,6 +324,40 @@ class EventRouter:
         except Exception:
             pass
         return False
+
+    async def _is_player_active(self) -> bool:
+        """Is anything actually coming out of the speakers?
+
+        Asking only the active source's player is not enough: with nothing
+        registered as active this falls back to the default player, which
+        answers for Music Assistant even when the speakers are playing
+        radio. Auto-standby then blanks the screen and cuts power on a
+        system that is very much in use. So ask the speaker service too —
+        it owns the speakers over NetworkLink and answers for them
+        regardless of which source, if any, the router thinks is active.
+        """
+        if await self._player_says_playing(self._player_base()):
+            return True
+        # The speaker service answers for every speaker it manages, not just
+        # the one it would play to — so a station started from the B&O app
+        # in another room still counts as "in use".
+        return await self._any_speaker_playing(
+            player_url_for(BEOPLAY_PLAYER_PORT, "/player"))
+
+    async def _any_speaker_playing(self, base: str) -> bool:
+        """True if any speaker in /player/network reports playback."""
+        try:
+            async with self._session.get(
+                f"{base}/network",
+                timeout=aiohttp.ClientTimeout(total=3.0),
+            ) as resp:
+                if resp.status != 200:
+                    return False
+                rows = await resp.json()
+                return any(r.get("state") == "playing"
+                           for r in rows if isinstance(r, dict))
+        except Exception:
+            return False
 
     # ── Auto-standby ──
 
@@ -320,7 +429,7 @@ class EventRouter:
         await self._probe_running_sources(startup=True)
         try:
             async with self._session.get(
-                PLAYER_MEDIA,
+                f"{self._player_base()}/media",
                 timeout=aiohttp.ClientTimeout(total=2.0),
             ) as resp:
                 if resp.status == 200:
@@ -381,7 +490,14 @@ class EventRouter:
         device_type = payload.get("device_type", "")
         active = self.registry.active_source
 
-        is_local = (device_type == "Audio" and self._handle_audio) or \
+        # The audio/video flags exist to decide which BeoRemote/Beo4 device
+        # types this box answers for. They must never gate the BeoSound's
+        # OWN buttons: with only ``a.aux`` mapped the box declared itself a
+        # video device, so every GO and ‹/› off the front panel fell past
+        # all source routing and out to Home Assistant. The kiosk therefore
+        # says who it is, and that always counts as local.
+        is_local = payload.get("origin") == "ui" or \
+                   (device_type == "Audio" and self._handle_audio) or \
                    (device_type == "Video" and self._handle_video)
 
         # Actions that cause a track change — broadcast a skip hint so the UI
@@ -489,7 +605,7 @@ class EventRouter:
                 await self.media.broadcast("skip_hint", {})
             try:
                 async with self._session.post(
-                    player_url(f"/player/{player_action}"),
+                    f"{self._player_base()}/{player_action}",
                     timeout=aiohttp.ClientTimeout(total=1.0),
                 ) as resp:
                     logger.debug("Player responded: HTTP %d", resp.status)
@@ -581,6 +697,9 @@ class EventRouter:
             default_player = join_cfg.get("default_player") if join_cfg else None
             if default_player:
                 try:
+                    # Deliberately the default player, not _player_base():
+                    # speaker grouping is a Music Assistant feature and
+                    # Beotone's player serves no /player/join at all.
                     async with self._session.post(
                         PLAYER_JOIN,
                         json={"name": default_player},
@@ -636,15 +755,90 @@ class EventRouter:
 
     def _ui_to_hw(self, ui: float) -> float:
         """Map a 0–100 UI volume to the adapter's 0–max_volume scale."""
-        if self._volume is None or self._volume._max_volume <= 0:
+        adapter = self._active_volume_adapter()
+        if adapter is None or adapter._max_volume <= 0:
             return 0.0
-        return ui * self._volume._max_volume / 100.0
+        return ui * adapter._max_volume / 100.0
 
     def _hw_to_ui(self, hw: float) -> float:
         """Map an adapter 0–max_volume reading back to 0–100 UI scale."""
-        if self._volume is None or self._volume._max_volume <= 0:
+        adapter = self._active_volume_adapter()
+        if adapter is None or adapter._max_volume <= 0:
             return 0.0
-        return hw * 100.0 / self._volume._max_volume
+        return hw * 100.0 / adapter._max_volume
+
+    @staticmethod
+    def _source_configured(source_id: str) -> bool:
+        """Whether a backend is set up well enough to own volume itself."""
+        if source_id == "beotone":
+            return bool(cfg("beotone", "host", default="")
+                        or cfg("beotone", "speaker_ip", default=""))
+        if source_id == "music_assistant":
+            # The MA player is the default one; its connection details live
+            # in secrets.env rather than config.json.
+            return True
+        if source_id == "beoplay":
+            return bool(cfg("beoplay", "speakers", default=None))
+        return False
+
+    def _player_id_for(self, src) -> str:
+        """The player that drives ``src``, named the way adapters are keyed.
+
+        A source's own id is not the answer: ``beoradio`` plays through the
+        beoplay service, and the adapter is keyed by the player, not by the
+        source that asked for it.
+        """
+        port = getattr(src, "player_port", 0) or PLAYER_PORT
+        for player_id, player_port in PLAYER_PORTS.items():
+            if player_port == port:
+                return player_id
+        return self._player_type   # the shared default player's own port
+
+    def _active_volume_adapter(self):
+        """The adapter the wheel drives.
+
+        With B&O speakers configured, that is always the speaker service:
+        volume is a property of the speaker, not of whatever is streaming
+        to it, and NetworkLink is the one route that reaches it whatever
+        the source. Going through Music Assistant meant asking a backend
+        to relay a command about hardware it does not own — it worked for
+        MA's own playback and silently did nothing for the speaker's own
+        radio.
+
+        Everything below is for installations with no B&O speakers, where
+        the adapter follows the player behind the active source instead.
+        """
+        beoplay = self._volume_adapters.get("beoplay")
+        if beoplay is not None:
+            return beoplay
+
+        src = self.registry.active_source
+        if src is None:
+            # Nothing of ours is playing, but the speakers may well be —
+            # radio, or a DLNA push straight at a speaker. The media we are
+            # showing names the player it came from, so the wheel follows
+            # what is actually audible rather than the configured default.
+            owner = (self.media.state or {}).get("player_id")
+            return self._volume_adapters.get(owner) or self._volume
+        return (self._volume_adapters.get(self._player_id_for(src))
+                or self._volume_adapters.get(src.id)
+                or self._volume)
+
+    def _accepts_volume_from(self, player_id: str | None) -> bool:
+        """Whether a player's volume report should move the UI arc.
+
+        With two players running, the idle one still reports its own
+        speaker's volume — but only the active source's player describes
+        the volume the wheel is driving. Players that don't name themselves
+        fall back to the startup adapter/player-type match, which is all the
+        single-player backends ever had.
+        """
+        if not player_id:
+            return self._accept_player_volume
+        adapter = self._volume_adapters.get(player_id)
+        if adapter is None:
+            return self._accept_player_volume
+        return adapter is self._active_volume_adapter()
 
     async def set_volume(self, volume: float, broadcast: bool = True):
         old_vol = self.volume
@@ -652,15 +846,17 @@ class EventRouter:
         self._last_local_volume_set = time.monotonic()
         if broadcast:
             self._spawn(self._broadcast_volume(), name="broadcast_vol")
-        if self._volume is None:
+        adapter = self._active_volume_adapter()
+        if adapter is None:
             logger.debug("set_volume: no adapter configured, skipping hardware call")
             return
-        if self.volume > old_vol and self._volume.is_on_cached() is False:
-            await self._volume.power_on()
-        await self._volume.set_volume(self._ui_to_hw(self.volume))
+        if self.volume > old_vol and adapter.is_on_cached() is False:
+            await adapter.power_on()
+        await adapter.set_volume(self._ui_to_hw(self.volume))
 
-    async def report_volume(self, volume: float, output_name: str | None = None):
-        if not self._accept_player_volume:
+    async def report_volume(self, volume: float, output_name: str | None = None,
+                            player_id: str | None = None):
+        if not self._accepts_volume_from(player_id):
             return
         # The player knows which speaker/group the wheel actually drives
         # (e.g. the MA target after PLAY ON) — follow its name so the
@@ -719,7 +915,7 @@ class EventRouter:
     async def _player_stop(self):
         try:
             async with self._session.post(
-                PLAYER_STOP,
+                f"{self._player_base()}/stop",
                 timeout=aiohttp.ClientTimeout(total=1.0),
             ) as resp:
                 logger.debug("Player stop: HTTP %d", resp.status)
@@ -730,6 +926,8 @@ class EventRouter:
         if self._player_type != "local" or not self.media.state:
             return
         try:
+            # Guarded to player.type=local above, so this is by definition
+            # the default player — not whichever source is active.
             async with self._session.post(
                 PLAYER_ANNOUNCE,
                 json=self.media.state,
@@ -796,7 +994,7 @@ class EventRouter:
         else:
             try:
                 async with self._session.get(
-                    PLAYER_TRACK_URI,
+                    f"{self._player_base()}/track_uri",
                     timeout=aiohttp.ClientTimeout(total=2.0),
                 ) as resp:
                     if resp.status != 200:
@@ -1034,7 +1232,8 @@ async def handle_source(request: web.Request) -> web.Response:
 
     fields = {}
     for key in ("name", "command_url", "menu_preset", "handles", "navigate",
-                "player", "auto_power", "action_ts", "manages_queue"):
+                "player", "player_port", "auto_power", "action_ts",
+                "manages_queue"):
         if key in data:
             fields[key] = data[key]
 
@@ -1072,8 +1271,10 @@ async def handle_volume_report(request: web.Request) -> web.Response:
     if volume is None or not isinstance(volume, (int, float)):
         return web.json_response({"error": "missing or invalid 'volume'"}, status=400)
     output_name = data.get("output_name")
+    player_id = data.get("player_id")
     await router_instance.report_volume(
-        float(volume), str(output_name) if output_name else None)
+        float(volume), str(output_name) if output_name else None,
+        str(player_id) if player_id else None)
     return web.json_response({"status": "ok", "volume": router_instance.volume})
 
 
@@ -1165,6 +1366,7 @@ async def handle_playback_override(request: web.Request) -> web.Response:
     # eager-broadcast path on external start, where the player is about
     # to push fresh media and the idle push would wipe it.
     push_idle = data.get("push_idle", True)
+    player_id = data.get("player_id") or ""
     if action_ts:
         router_instance._latest_action_ts = action_ts
     active = router_instance.registry.active_source
@@ -1173,6 +1375,23 @@ async def handle_playback_override(request: web.Request) -> web.Response:
             return web.json_response({
                 "status": "ok", "cleared": False,
                 "reason": f"{active.id} manages own playback"})
+        # Only the player driving the active source may declare it
+        # overridden. Several players watch the same speakers — Stage is
+        # both a beoplay speaker and an MA player — so starting B&O radio
+        # on it looks like an external takeover to Music Assistant, which
+        # is watching a player it did not start. Believing that reporter
+        # cleared the source we had deliberately started two seconds
+        # earlier, and transport then addressed the silent backend.
+        if player_id:
+            origin_port = player_port_for(player_id)
+            source_port = getattr(active, "player_port", 0) or PLAYER_PORT
+            if origin_port != source_port:
+                logger.info("Playback override from %s ignored — %s plays on "
+                            ":%d, not :%d", player_id, active.id,
+                            source_port, origin_port)
+                return web.json_response({
+                    "status": "ok", "cleared": False,
+                    "reason": f"{player_id} does not drive {active.id}"})
         logger.info("Playback override: clearing active source %s (push_idle=%s)",
                     active.id, push_idle)
         await router_instance.registry.clear_active_source(
@@ -1208,7 +1427,8 @@ async def handle_status(request: web.Request) -> web.Response:
         "transport_mode": router_instance.transport.mode,
         "latest_action_ts": router_instance._latest_action_ts,
         "sources": {
-            s.id: {"state": s.state, "name": s.name, "player": s.player}
+            s.id: {"state": s.state, "name": s.name, "player": s.player,
+                   "player_port": s.player_port}
             for s in router_instance.registry.all_available()
         },
     }
@@ -1223,9 +1443,8 @@ async def handle_queue(request: web.Request) -> web.Response:
 
     source = router_instance.registry.active_source
     source_queue_url = None
-    player_queue_url = player_url(
-        f"/player/queue?start={start}&max_items={max_items}"
-    )
+    player_queue_url = (f"{router_instance._player_base(source)}"
+                        f"/queue?start={start}&max_items={max_items}")
 
     if source and source.command_url:
         base = source.command_url.rsplit("/command", 1)[0]
@@ -1299,7 +1518,7 @@ async def handle_queue_play(request: web.Request) -> web.Response:
     else:
         try:
             async with router_instance._session.post(
-                PLAYER_PLAY_FROM_QUEUE,
+                f"{router_instance._player_base(source)}/play_from_queue",
                 json={"position": position},
                 timeout=aiohttp.ClientTimeout(total=10),
             ) as resp:

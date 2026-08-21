@@ -217,6 +217,12 @@ class MediaState:
                         "active_source": active.id,
                         "source_name": active.name,
                         "player": active.player,
+                        # Must match the live source_change broadcasts: the
+                        # kiosk retargets AppConfig.playerUrl off this, and
+                        # a reload while Beotone plays would otherwise fall
+                        # back to the default player and send transport to
+                        # the wrong backend.
+                        "player_port": active.player_port,
                     },
                 }))
             await ws.send_str(json.dumps({

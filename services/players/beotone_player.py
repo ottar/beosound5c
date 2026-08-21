@@ -31,7 +31,7 @@ import aiohttp
 
 from lib.beotone_client import BeotoneClient, BeotoneError
 from lib.config import cfg
-from lib.endpoints import beotone_base_url
+from lib.endpoints import BEOTONE_PLAYER_PORT, beotone_base_url
 from lib.player_base import PlayerBase
 
 logging.basicConfig(
@@ -44,7 +44,7 @@ BEOTONE_URI_PREFIX = "beotone://"
 
 # Container URIs Beotone resolves server-side. Enqueue (option=next/add)
 # only accepts single tracks, so these are rejected on that path.
-_CONTAINER_KINDS = {"album", "artist", "genre", "beoradio"}
+_CONTAINER_KINDS = {"album", "artist", "genre", "beoradio", "radio"}
 
 _STATE_MAP = {"play": "playing", "pause": "paused", "stop": "stopped"}
 
@@ -99,7 +99,12 @@ class BeotonePlayer(PlayerBase):
 
     id = "beotone"
     name = "Beotone"
-    port = 8766
+    # Not the shared PLAYER_PORT: Beotone runs alongside Music Assistant so
+    # both sources stay selectable without a restart (see endpoints.py).
+    port = BEOTONE_PLAYER_PORT
+    # Hence no player.type guard — this player is meant to run whenever
+    # BEOTONE is in the menu, whatever player.type names.
+    exclusive = False
 
     def __init__(self):
         super().__init__()
@@ -197,6 +202,14 @@ class BeotonePlayer(PlayerBase):
                                     {"station_id": value})
             return True
 
+        if kind == "radio":
+            # A TuneIn station, not a B&O favourite: different Beotone
+            # endpoint, and the ids are from different namespaces, so the
+            # two must not be collapsed (see RADIO_LISTS in the source).
+            await self._client.post("/api/player/play-radio",
+                                    {"station_id": value})
+            return True
+
         logger.warning("Unknown Beotone URI kind: %s", kind)
         return False
 
@@ -279,6 +292,23 @@ class BeotonePlayer(PlayerBase):
         # Beotone exposes no /stop; pause is the closest transport and
         # leaves the queue intact so a later resume works.
         return await self._transport("PUT", "/api/player/pause", "Stopped")
+
+    async def clear_queue(self) -> bool:
+        """Not possible today — Beotone's API has no queue-clear endpoint.
+
+        Its whole queue surface is additive (/api/queue, /api/queue/add,
+        /api/queue/add-next, /api/player/queue/jump|shuffle), and stop() is
+        really a pause, so after handing the speaker to Music Assistant a
+        paused Beotone queue stays resumable on the Beotone side.  In
+        practice MA taking over switches the speaker's NetworkLink source,
+        which Beotone notices as ``source_mode == "external"`` and reports
+        as an override — so this is a narrowing, not an open hole.  Closing
+        it properly needs a clear/flush endpoint on the Beotone server; log
+        loudly rather than pretend, and never guess at a URL that would 404.
+        """
+        logger.warning("Handoff: Beotone cannot clear its queue "
+                       "(no server endpoint) — it stays paused and resumable")
+        return False
 
     async def _transport(self, method: str, path: str, log_msg: str) -> bool:
         if self._client is None:

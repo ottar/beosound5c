@@ -2,7 +2,9 @@
 Description=BeoSound5c Chromium UI kiosk
 After=network.target beo-http.service beo-router.service
 Wants=network.target beo-http.service beo-router.service
-Requires=beo-http.service
+# Wants=, not Requires= — see the same note in beo-ui-wpe.service: Requires
+# propagates restarts, so a beo-http restart bounced the kiosk. ui.sh waits
+# for the HTTP server on its own before starting Chromium.
 
 [Service]
 Type=simple

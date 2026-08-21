@@ -15,6 +15,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from lib.beotone_client import BeotoneError
+from lib.endpoints import BEOTONE_PLAYER_PORT, PLAYER_PORT
 from players.beotone_player import BeotonePlayer, parse_beotone_uri
 
 
@@ -112,7 +113,10 @@ def test_capabilities(player):
 
 def test_identity():
     assert BeotonePlayer.id == "beotone"
-    assert BeotonePlayer.port == 8766
+    # Its own port, not the shared PLAYER_PORT — Beotone runs alongside
+    # Music Assistant so both sources stay selectable without a restart.
+    assert BeotonePlayer.port == BEOTONE_PLAYER_PORT
+    assert BeotonePlayer.port != PLAYER_PORT
 
 
 def test_track_uri_empty_before_play(player):
@@ -573,3 +577,43 @@ def test_fade_volume_without_known_volume_is_noop(player):
     player._cached_media_data = None
     _run(player.fade_volume(60))
     assert player._client.calls == []
+
+
+def test_runs_alongside_another_player_type():
+    """PlayerBase.start() exits when player.type names a different player —
+    correct for the players that share PLAYER_PORT, fatal for Beotone,
+    which is meant to run next to whatever player.type names. Regression:
+    this guard silently killed beo-player-beotone on the live device
+    (player.type=music_assistant) after it moved to its own port."""
+    assert BeotonePlayer.exclusive is False
+
+
+def test_shared_port_players_stay_exclusive():
+    from players.music_assistant_player import MusicAssistantPlayer
+    assert MusicAssistantPlayer.exclusive is True
+    assert MusicAssistantPlayer.port == PLAYER_PORT
+
+
+# ── Radio dispatch ──
+#
+# B&O favourites and TuneIn stations use different Beotone endpoints and
+# different id namespaces, so the URI kind has to keep them apart.
+
+def test_play_beoradio_station(player):
+    assert _run(player.play(uri="beotone://beoradio/4744806739035994")) is True
+    assert player._client.calls[0] == (
+        "POST", "/api/player/play-beoradio",
+        {"station_id": "4744806739035994"})
+
+
+def test_play_tunein_radio_station(player):
+    assert _run(player.play(uri="beotone://radio/s271780")) is True
+    assert player._client.calls[0] == (
+        "POST", "/api/player/play-radio", {"station_id": "s271780"})
+
+
+def test_radio_kinds_cannot_be_enqueued(player):
+    """Enqueue only accepts single tracks — a station is a live stream
+    with no queue behind it."""
+    for uri in ("beotone://beoradio/123", "beotone://radio/s1"):
+        assert _run(player.play(uri=uri, option="next")) is False

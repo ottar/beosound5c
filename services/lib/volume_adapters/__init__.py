@@ -78,8 +78,13 @@ def infer_volume_type() -> str:
     return str(vol_type).lower()
 
 
-def create_volume_adapter(session: aiohttp.ClientSession) -> VolumeAdapter:
+def create_volume_adapter(session: aiohttp.ClientSession,
+                          vol_type: str | None = None) -> VolumeAdapter:
     """Create the right volume adapter based on config.json.
+
+    ``vol_type`` overrides :func:`infer_volume_type`.  The router uses it to
+    build a second adapter when Beotone runs alongside Music Assistant, so
+    the wheel can follow whichever source is actually playing.
 
     Reads from config.json "volume" section:
       type        – "beolab5", "sonos", "bluesound", "beoplay", "beotone",
@@ -94,7 +99,7 @@ def create_volume_adapter(session: aiohttp.ClientSession) -> VolumeAdapter:
       input       – C4 amp source input for power_on (c4amp only, default "01")
       mixer_port  – masterlink.py mixer HTTP port (default 8768, powerlink only)
     """
-    vol_type = infer_volume_type()
+    vol_type = (vol_type or infer_volume_type()).lower()
     # Default host: use player IP for sonos/bluesound, otherwise beolab5 controller
     vol_host_default = "beolab5-controller.local"
     if vol_type in ("sonos", "bluesound", "beoplay") and not cfg("volume", "host"):
@@ -132,6 +137,13 @@ def create_volume_adapter(session: aiohttp.ClientSession) -> VolumeAdapter:
         logger.info("Volume adapter: Beotone @ %s speaker %s (max %d%%)",
                     base, speaker_ip or "<unset>", vol_max)
         return BeotoneVolume(base, speaker_ip, vol_max, session)
+    elif vol_type == "beoplay_service":
+        # Not volume.host: the speaker service picks the speaker, because
+        # which one is being listened to changes (see beoplay_service.py).
+        from .beoplay_service import BeoplayServiceVolume
+        logger.info("Volume adapter: BeoPlay via speaker service (max %d%%)",
+                    vol_max)
+        return BeoplayServiceVolume(vol_max, session)
     elif vol_type == "music_assistant":
         logger.info("Volume adapter: Music Assistant via player service "
                     "(max %d%%)", vol_max)

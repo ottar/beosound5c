@@ -341,9 +341,9 @@ class TestReportVolumeToRouter:
         _run(run())
         payloads = [j for _, j in p._http_session.posts]
         assert payloads == [
-            {"volume": 40, "output_name": "Beosound Stage"},
-            {"volume": 40, "output_name": "Bokhylle"},
-            {"volume": 35, "output_name": "Bokhylle"},
+            {"volume": 40, "player_id": p.id, "output_name": "Beosound Stage"},
+            {"volume": 40, "player_id": p.id, "output_name": "Bokhylle"},
+            {"volume": 35, "player_id": p.id, "output_name": "Bokhylle"},
         ]
 
     def test_report_without_name_omits_field(self):
@@ -351,4 +351,57 @@ class TestReportVolumeToRouter:
         p._http_session = _FakeSession()
 
         _run(p.report_volume_to_router(25))
-        assert p._http_session.posts[0][1] == {"volume": 25}
+        assert p._http_session.posts[0][1] == {"volume": 25, "player_id": p.id}
+
+    def test_report_names_the_player(self):
+        """The router routes reports by player id — with two players live,
+        an unnamed report cannot be attributed to a source."""
+        p = _FakePlayer()
+        p._http_session = _FakeSession()
+
+        _run(p.report_volume_to_router(25))
+        assert p._http_session.posts[0][1]["player_id"] == p.id
+
+
+class _QueuePlayer(_FakePlayer):
+    """Player whose queue survives a stop, so a handoff has to clear it."""
+
+    def __init__(self):
+        super().__init__()
+        self.cleared = 0
+
+    async def clear_queue(self):
+        self.cleared += 1
+        return True
+
+
+class TestStopWithQueueClear:
+    """The router flags a stop as a handoff when the incoming source plays
+    on a different player; only then is the queue dropped."""
+
+    def test_plain_stop_leaves_the_queue(self):
+        p = _QueuePlayer()
+        _run(p._handle_stop(_fake_request({})))
+        assert p.stop_calls == 1
+        assert p.cleared == 0
+
+    def test_handoff_stop_clears_the_queue(self):
+        p = _QueuePlayer()
+        resp = _run(p._handle_stop(_fake_request({"clear_queue": True})))
+        assert p.stop_calls == 1
+        assert p.cleared == 1
+        assert "queue_cleared" in resp.text
+
+    def test_stale_handoff_stop_is_still_dropped(self):
+        """The staleness guard must win: a late stop from a deactivated
+        source must not clear the queue of playback that already started."""
+        p = _QueuePlayer()
+        p._latest_action_ts = 500.0
+        resp = _run(p._handle_stop(
+            _fake_request({"clear_queue": True, "action_ts": 100.0})))
+        assert "dropped" in resp.text
+        assert p.stop_calls == 0
+        assert p.cleared == 0
+
+    def test_default_clear_queue_is_a_noop(self):
+        assert _run(_FakePlayer().clear_queue()) is False

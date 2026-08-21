@@ -89,7 +89,10 @@ def source(mock_config):
 def test_browse_root_categories(source):
     result = _run(source._browse(""))
     ids = [i["id"] for i in result["items"]]
-    assert ids == ["discover", "artists", "albums", "playlists", "tracks", "radios"]
+    # No "radios": radio is the speaker's own source (sources/beoradio) and
+    # has its own top-level menu entry, so MA offering a second one would
+    # put two RADIO rows in the same menu.
+    assert ids == ["discover", "artists", "albums", "playlists", "tracks"]
     assert all(i["type"] == "category" for i in result["items"])
 
 
@@ -526,3 +529,161 @@ def test_favorite_error_returns_status(source):
     res = _run(source.handle_command("favorite", {
         "uri": "library://track/1", "add": True}))
     assert res["status"] == "error"
+
+
+# ── Browse cache ──
+#
+# The categories share one preloaded iframe, and re-parenting it on a view
+# switch reloads the document — so every ARTISTS→ALBUMS hop refetched the
+# whole listing (20s for a 10k-track library). See BROWSE_CACHE_TTL.
+
+def _count_calls(source, name):
+    return sum(1 for c, _ in source._client.calls if c == name)
+
+
+def test_browse_is_cached_between_requests(source):
+    async def go():
+        first = await source._browse_cached("artists")
+        second = await source._browse_cached("artists")
+        return first, second
+
+    first, second = _run(go())
+    assert second is first  # served from cache, not rebuilt
+    assert _count_calls(source, "music/artists/library_items") == 1
+
+
+def test_browse_cache_is_keyed_per_path(source):
+    async def go():
+        await source._browse_cached("artists")
+        await source._browse_cached("albums")
+
+    _run(go())
+    assert _count_calls(source, "music/artists/library_items") == 1
+    assert _count_calls(source, "music/albums/library_items") == 1
+
+
+def test_concurrent_browse_shares_one_fetch(source):
+    """The arc list re-sends 'open-path' a few times per view switch; those
+    must not stack duplicate library listings on the MA connection."""
+    async def go():
+        return await asyncio.gather(*(source._browse_cached("tracks")
+                                      for _ in range(4)))
+
+    results = _run(go())
+    assert all(r is results[0] for r in results)
+    assert _count_calls(source, "music/tracks/library_items") == 1
+
+
+def test_stale_entry_is_served_immediately_and_refreshed(source, monkeypatch):
+    from sources.music_assistant import service as svc
+    monkeypatch.setattr(svc, "BROWSE_CACHE_TTL", 0.0)  # everything is stale
+    refreshed = []
+    source._spawn = lambda coro, name=None: refreshed.append(
+        asyncio.ensure_future(coro))
+
+    async def go():
+        first = await source._browse_cached("artists")
+        second = await source._browse_cached("artists")
+        await asyncio.gather(*refreshed)
+        return first, second
+
+    first, second = _run(go())
+    assert second is first          # stale copy served without waiting
+    assert len(refreshed) == 1      # and a background refresh was kicked off
+
+
+@pytest.mark.parametrize("event", ["media_item_added", "media_item_updated",
+                                   "media_item_deleted"])
+def test_library_event_drops_cached_listings(source, event):
+    async def go():
+        await source._browse_cached("artists")
+        await source._on_ma_event({"event": event})
+        await source._browse_cached("artists")
+
+    _run(go())
+    assert _count_calls(source, "music/artists/library_items") == 2
+
+
+@pytest.mark.parametrize("event", ["queue_time_updated", "media_item_played"])
+def test_unrelated_event_keeps_cache(source, event):
+    """media_item_played fires on every track change and changes no listing.
+    Dropping the cache on it left DISCOVER with nothing to serve when the MA
+    server's apple_music provider wedged — see LIBRARY_EVENTS."""
+    async def go():
+        await source._browse_cached("artists")
+        await source._on_ma_event({"event": event})
+        await source._browse_cached("artists")
+
+    _run(go())
+    assert _count_calls(source, "music/artists/library_items") == 1
+
+
+# ── Artwork selection ──
+
+def _album_with_images(images):
+    item = _media_item(1, "Album", "album")
+    item["metadata"]["images"] = images
+    return item
+
+
+def test_image_prefers_remotely_accessible_thumb(source):
+    """MA merges providers: an album held both locally and on a streaming
+    service carries two thumbs. The CDN one avoids MA's imageproxy."""
+    url = source._image_of(_album_with_images([
+        {"type": "thumb", "path": "Local/cover.jpg", "proxy_id": "abc",
+         "provider": "filesystem_local--live", "remotely_accessible": False},
+        {"type": "thumb", "path": "https://cdn.example/art.jpg",
+         "provider": "apple_music--x", "remotely_accessible": True},
+    ]))
+    assert url == "https://cdn.example/art.jpg"
+
+
+def test_image_skips_images_from_a_departed_provider(source):
+    """Library rows keep the provider instance id they were synced with; MA
+    does not rewrite them when a provider is re-added under a new id, and
+    its imageproxy then 404s for every one of those images."""
+    source._providers = {"filesystem_local--new", "filesystem_local"}
+    url = source._image_of(_album_with_images([
+        {"type": "thumb", "path": "Old/cover.jpg", "proxy_id": "abc",
+         "provider": "filesystem_local--gone", "remotely_accessible": False},
+    ]))
+    assert url == ""  # placeholder beats a broken image
+
+
+def test_image_keeps_local_art_from_a_live_provider(source):
+    source._providers = {"filesystem_local--live"}
+    url = source._image_of(_album_with_images([
+        {"type": "thumb", "path": "Local/cover.jpg", "proxy_id": "abc",
+         "provider": "filesystem_local--live", "remotely_accessible": False},
+    ]))
+    assert "imageproxy/abc" in url
+
+
+def test_image_filter_disabled_until_providers_are_known(source):
+    assert source._providers == set()
+    url = source._image_of(_album_with_images([
+        {"type": "thumb", "path": "Local/cover.jpg", "proxy_id": "abc",
+         "provider": "whatever", "remotely_accessible": False},
+    ]))
+    assert "imageproxy/abc" in url
+
+
+def test_refresh_providers_collects_instance_ids_and_domains(source):
+    source._client.responses["providers"] = [
+        {"instance_id": "apple_music--x", "domain": "apple_music",
+         "available": True},
+        {"instance_id": "filesystem_local--dead", "domain": "filesystem_local",
+         "available": False},
+    ]
+    _run(source._refresh_providers())
+    assert "apple_music--x" in source._providers
+    assert "apple_music" in source._providers
+    assert "filesystem_local--dead" not in source._providers
+
+
+def test_refresh_providers_survives_a_failing_call(source):
+    async def boom(command, **a):
+        raise MAClientError("nope")
+    source._client.call = boom
+    _run(source._refresh_providers())
+    assert source._providers == set()  # filter stays disabled, nothing crashes

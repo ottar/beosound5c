@@ -2,7 +2,11 @@
 Description=BeoSound5c WPE WebKit UI kiosk (X-free, cog on KMS)
 After=network.target beo-http.service beo-router.service
 Wants=network.target beo-http.service beo-router.service
-Requires=beo-http.service
+# Deliberately Wants= and not Requires=: Requires propagates restarts, so
+# every `systemctl restart beo-http` (reconcile-services.sh does one on each
+# config save) tore the kiosk down and back up with it — the exclusion list
+# in reconcile could not prevent that. ui-wpe.sh polls for HTTP readiness
+# itself before launching cog, so the hard requirement bought nothing.
 # Mutually exclusive with the Chromium/X kiosk — both want DRM master, and
 # whichever loses just renders nothing.  Enabling one must disable the other.
 Conflicts=beo-ui.service

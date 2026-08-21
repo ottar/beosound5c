@@ -136,6 +136,38 @@ class TestActiveSourceForwarding:
         r.transport.send_event.assert_awaited_once()
 
 
+class TestTheBoxesOwnButtons:
+    """The Audio/Video flags decide which BeoRemote device types this box
+    answers for. They must not gate the BeoSound's own front-panel
+    buttons — live, ``music_assistant.source: a.aux`` was the only mapped
+    button, a.aux sat in the video set, and the box declared itself
+    video-only: every GO and ‹/› fell past all source routing and out to
+    Home Assistant while B&O radio was playing."""
+
+    def test_ui_events_are_local_even_when_audio_is_not_handled(self):
+        r = _make_router()
+        r._handle_audio = False
+        r._handle_video = True
+        _make_source(r.registry, "beoradio", handles={"go", "left", "right"},
+                     state="playing")
+        r.registry._active_id = "beoradio"
+        _run(r.route_event({"action": "go", "device_type": "Audio",
+                            "origin": "ui"}))
+        r._forward_to_source.assert_awaited_once()
+        assert r._forward_to_source.call_args.args[0].id == "beoradio"
+
+    def test_an_unmarked_audio_event_still_obeys_the_flag(self):
+        """A real BeoRemote on a box that answers only Video must keep
+        falling through to HA."""
+        r = _make_router()
+        r._handle_audio = False
+        _make_source(r.registry, "beoradio", handles={"go"}, state="playing")
+        r.registry._active_id = "beoradio"
+        _run(r.route_event({"action": "go", "device_type": "Audio"}))
+        r._forward_to_source.assert_not_called()
+        r.transport.send_event.assert_awaited_once()
+
+
 # ── Source button press ──────────────────────────────────────────────
 
 

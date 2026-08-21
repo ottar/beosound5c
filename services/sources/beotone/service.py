@@ -29,7 +29,8 @@ from aiohttp import web
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from lib.beotone_client import BeotoneClient, BeotoneError
 from lib.config import cfg
-from lib.endpoints import BEOTONE_SOURCE_PORT, beotone_base_url
+from lib.endpoints import (BEOTONE_PLAYER_PORT, BEOTONE_SOURCE_PORT,
+                           beotone_base_url)
 from lib.source_base import SourceBase
 
 logging.basicConfig(level=logging.INFO, format='[%(levelname)s] %(message)s')
@@ -63,6 +64,23 @@ ROOT_CATEGORIES = [
      "path": "recent", "icon": "compass", "color": "#00CEC9"},
     {"type": "category", "name": "Most played", "id": "most-played",
      "path": "most-played", "icon": "playlist", "color": "#A29BFE"},
+    {"type": "category", "name": "Radio", "id": "radio",
+     "path": "radio", "icon": "radio", "color": "#E17055"},
+]
+
+# Radio is why Beotone is here at all: B&O radio is a per-speaker source
+# rather than library media, which is exactly what Music Assistant models
+# badly. Beotone drives it natively, so the stations are one flat list —
+# the B&O favourites first because they are the ones actually wanted, with
+# the local TuneIn stations appended rather than hidden a level deeper.
+#
+# The two halves are *not* interchangeable: a B&O favourite plays through
+# /api/player/play-beoradio (the speaker's own B&O Radio source) and a
+# TuneIn one through /api/player/play-radio, so each row carries the URI
+# kind that routes it — see beotone_player._play_uri.
+RADIO_LISTS = [
+    ("/api/radio/bo-favorites", "beoradio", "B&O Radio"),
+    ("/api/radio/local", "radio", "Local"),
 ]
 
 
@@ -82,6 +100,9 @@ class BeotoneSource(SourceBase):
     id = "beotone"
     name = "Beotone"
     port = BEOTONE_SOURCE_PORT
+    # Beotone's own player, not the shared one — it runs alongside Music
+    # Assistant's so both sources stay selectable without a restart.
+    player_port = BEOTONE_PLAYER_PORT
     manages_queue = True
     action_map = {
         "play": "toggle",
@@ -110,10 +131,15 @@ class BeotoneSource(SourceBase):
     # ── Lifecycle ──
 
     async def on_start(self):
-        if cfg("player", "type", default="") != "beotone":
-            log.warning("player.type is not beotone — beotone:// URIs "
-                        "won't be playable on the active player")
+        # No player.type check: beotone:// URIs are played by
+        # beo-player-beotone on its own port, which reconcile starts
+        # alongside whatever player.type names (see reconcile-services.sh),
+        # so any player.type is a valid pairing. What does break us is an
+        # unconfigured backend address.
         base = beotone_base_url()
+        if not base or base.count(":") < 2 or "//:" in base:
+            log.warning("Beotone host is not configured (beotone.host / "
+                        "player.ip) — browse and playback will fail")
         self._client = BeotoneClient(base, self._http_session)
         await self.register("available")
         log.info("Beotone source ready (%s)", base)
@@ -187,6 +213,9 @@ class BeotoneSource(SourceBase):
                                      limit=MOST_PLAYED_LIMIT)
             return self._listing("Most played", "most-played", "", [
                 self._track_item(t, cover=True) for t in tracks])
+
+        if category == "radio":
+            return self._listing("Radio", "radio", "", await self._radio_items())
 
         log.warning("Unknown browse path: %s", path)
         return self._listing("Beotone", path, "", [])
@@ -420,6 +449,52 @@ class BeotoneSource(SourceBase):
             "provider": "tidal" if is_tidal else "local",
         }
 
+    async def _radio_items(self) -> list:
+        """Every radio station, B&O favourites first (see RADIO_LISTS).
+
+        A failing list is skipped rather than fatal: the TuneIn-backed ones
+        depend on an external service, and losing them should not take the
+        B&O favourites — the whole point of this category — down with them.
+        """
+        items = []
+        seen = set()
+        for endpoint, kind, label in RADIO_LISTS:
+            try:
+                stations = await self._get(endpoint)
+            except Exception as e:
+                log.warning("Radio list %s unavailable: %s", endpoint, e)
+                continue
+            for st in stations or []:
+                sid = str(st.get("station_id") or "")
+                # Beotone's lists overlap: a B&O favourite can reappear
+                # among the local stations. First wins, so it keeps the
+                # B&O play path rather than the TuneIn one.
+                if not sid or sid in seen:
+                    continue
+                seen.add(sid)
+                items.append(self._radio_item(st, kind, label))
+        return items
+
+    def _radio_item(self, station: dict, kind: str, label: str) -> dict:
+        """One radio station. A leaf that plays immediately — there is no
+        queue behind it, so GO starts the stream rather than drilling in."""
+        sid = str(station.get("station_id") or "")
+        return {
+            "type": "track",
+            "name": station.get("name") or "Unknown",
+            "id": sid,
+            "uri": f"beotone://{kind}/{_q(sid)}",
+            "parent_uri": "",
+            "subtitle": station.get("description") or label,
+            "image": self._client.image_url(
+                station.get("image_url") or station.get("logo_url")),
+            "duration": 0,
+            "radio": True,
+            "cover": True,
+            "media_type": "radio",
+            "provider": "local",
+        }
+
     def _editorial_genre_item(self, genre: dict) -> dict:
         """One of the ~25 top-level editorial genres. A category, not a
         leaf — GO drills into its subgenres."""
@@ -486,7 +561,7 @@ class BeotoneSource(SourceBase):
             return {"status": "ok"}
 
         if cmd == "stop":
-            await self.player_stop()
+            await self.player_stop(clear_queue=self.is_source_switch(data))
             self._playing_state = "stopped"
             await self.register("available")
             return {"status": "ok"}

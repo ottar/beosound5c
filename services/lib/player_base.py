@@ -63,6 +63,7 @@ from .endpoints import (
 )
 from .loop_monitor import LoopMonitor
 from .http_utils import CORS_HEADERS
+from .timings import PLAYER_STARTUP_GRACE
 from .watchdog import watchdog_loop
 
 try:
@@ -154,6 +155,11 @@ class PlayerBase:
     id: str = ""
     name: str = ""
     port: int = 8766
+    # False for a player that runs *alongside* the one player.type names.
+    # Only Beotone does: it has its own port, so it neither competes for
+    # the shared one nor needs player.type to point at it (see the type
+    # guard in start(), and endpoints.py for why the port differs).
+    exclusive: bool = True
 
     def __init__(self):
         self._ws_clients: set[web.WebSocketResponse] = set()
@@ -168,6 +174,7 @@ class PlayerBase:
         self._last_reported_volume: tuple[int, str | None] | None = None
         self._last_internal_command: float = 0.0  # monotonic timestamp
         self._latest_action_ts: float = 0.0  # action timestamp for race prevention
+        self._started_at: float = time.monotonic()  # for PLAYER_STARTUP_GRACE
         self._background_tasks = BackgroundTaskSet(log, label=f"{self.id or 'player'}")
 
     # ── Background task tracking ──
@@ -200,6 +207,24 @@ class PlayerBase:
 
     async def stop(self) -> bool:
         raise NotImplementedError
+
+    async def _json_body(self, request) -> dict:
+        """Request JSON, or {} for an empty or malformed body."""
+        try:
+            return await request.json()
+        except Exception:
+            return {}
+
+    async def clear_queue(self) -> bool:
+        """Discard the player's queue.
+
+        Default no-op: for most backends stop() already leaves nothing
+        behind.  Override where a stop parks the queue on the speaker ready
+        to resume — harmless normally, but wrong when we are handing the
+        speaker to the *other* backend, which is the one case that asks for
+        this (see _handle_stop's clear_queue flag).
+        """
+        return False
 
     async def set_shuffle(self, enabled: bool) -> bool:
         """Enable/disable shuffle on the player. Override in subclasses
@@ -308,9 +333,13 @@ class PlayerBase:
 
     async def start(self):
         """Create the aiohttp app with routes + WebSocket, start listening."""
-        # Type guard — exit cleanly if config selects a different player
+        # Type guard — exit cleanly if config selects a different player.
+        # Only meaningful for the exclusive players: they all bind the same
+        # PLAYER_PORT, so a mismatched one would fight for it. A
+        # non-exclusive player (Beotone) is *supposed* to run next to the
+        # configured one and must not exit here.
         configured = cfg("player", "type", default="")
-        if configured and configured != self.id:
+        if self.exclusive and configured and configured != self.id:
             log.info("Config player.type=%s but this is %s — exiting",
                      configured, self.id)
             # Tell systemd we started and are stopping (avoids 'protocol' failure
@@ -604,9 +633,17 @@ class PlayerBase:
                 {"status": "dropped", "reason": "stale"},
                 headers=self._cors_headers())
         ok = await self.stop()
-        return web.json_response(
-            {"status": "ok" if ok else "error"},
-            headers=self._cors_headers())
+        # Handing the speaker to the other backend: a stopped-but-intact
+        # queue can be resumed by the speaker or by our own recovery paths
+        # long after the switch, so drop it.
+        cleared = None
+        if data.get("clear_queue"):
+            cleared = await self.clear_queue()
+            log.info("Stop with queue clear (handoff): cleared=%s", cleared)
+        resp = {"status": "ok" if ok else "error"}
+        if cleared is not None:
+            resp["queue_cleared"] = cleared
+        return web.json_response(resp, headers=self._cors_headers())
 
     async def _handle_announce(self, request: web.Request) -> web.Response:
         """TTS announce current track title + artist, with volume ducking."""
@@ -801,7 +838,10 @@ class PlayerBase:
         self._last_reported_volume = (volume, output_name)
         if not self._session_ready():
             return
-        payload = {"volume": volume}
+        # Name ourselves: with Beotone running alongside Music Assistant the
+        # router has to tell whose volume this is, and only honour the
+        # player that drives the active source.
+        payload = {"volume": volume, "player_id": self.id}
         if output_name:
             payload["output_name"] = output_name
         try:
@@ -826,6 +866,16 @@ class PlayerBase:
         the external-start eager broadcast path — see
         ``SonosPlayer._on_playback_started``).
         """
+        # A player that just started has no basis for calling anything
+        # external: no command history, and no memory of what it had been
+        # playing. Its first read off the speaker therefore looks like a
+        # takeover — which cost us the active source on every restart of
+        # this service while B&O radio was on. The registry already knows
+        # what is playing; stay quiet until we have watched a while.
+        if time.monotonic() - self._started_at < PLAYER_STARTUP_GRACE:
+            log.debug("Playback override suppressed — %.0fs since startup",
+                      time.monotonic() - self._started_at)
+            return
         action_ts = time.monotonic()
         self._latest_action_ts = max(self._latest_action_ts, action_ts)
         if not self._session_ready():
@@ -834,7 +884,13 @@ class PlayerBase:
             async with self._http_session.post(
                 ROUTER_PLAYBACK_OVERRIDE_URL,
                 json={"force": force, "action_ts": action_ts,
-                      "push_idle": push_idle},
+                      "push_idle": push_idle,
+                      # Who noticed. Several players watch the same
+                      # speakers (MA and beoplay both see Stage), so the
+                      # router has to know whether the reporter is the one
+                      # actually driving the active source — see
+                      # router.handle_playback_override.
+                      "player_id": self.id},
                 timeout=aiohttp.ClientTimeout(total=2),
             ) as resp:
                 if resp.status == 200:

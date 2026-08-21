@@ -11,6 +11,8 @@ import asyncio
 import json
 import logging
 
+from .endpoints import BEORADIO_SOURCE_PORT, BEOTONE_SOURCE_PORT, PLAYER_PORT
+
 logger = logging.getLogger("beo-router")
 
 STATE_FILE = "/tmp/beo-router-state.json"
@@ -42,6 +44,8 @@ DEFAULT_SOURCE_PORTS = {
     "plex": 8778,
     "radio": 8779,
     "music_assistant": 8780,
+    "beotone": BEOTONE_SOURCE_PORT,
+    "beoradio": BEORADIO_SOURCE_PORT,
     "join": 8766,
 }
 
@@ -75,7 +79,7 @@ class Source:
 
     __slots__ = (
         "id", "name", "command_url", "handles", "menu_preset", "player",
-        "_state", "from_config", "visible", "manages_queue",
+        "player_port", "_state", "from_config", "visible", "manages_queue",
     )
 
     def __init__(self, id: str, handles: set):
@@ -85,6 +89,12 @@ class Source:
         self.handles = handles
         self.menu_preset = id
         self.player = "local"
+        # Which beo-player-* service actually drives playback for this
+        # source.  Almost every source uses the shared default; Beotone
+        # runs its own player on its own port alongside Music Assistant,
+        # so anything addressing "the player" has to ask the source which
+        # one it means (see endpoints.player_url_for).
+        self.player_port = PLAYER_PORT
         self._state = "gone"
         self.from_config = False
         self.visible = "auto"
@@ -213,6 +223,8 @@ class SourceRegistry:
         for key in ("name", "command_url", "menu_preset", "player"):
             if key in fields:
                 setattr(source, key, fields[key])
+        if fields.get("player_port"):
+            source.player_port = int(fields["player_port"])
         if "manages_queue" in fields:
             source.manages_queue = fields["manages_queue"]
         if "handles" in fields:
@@ -269,10 +281,21 @@ class SourceRegistry:
                 # Atomic source switch: await old source stop before activating new
                 old_source = self._sources.get(self._active_id) if self._active_id else None
                 if old_source and old_source.command_url:
-                    logger.info("Stopping old source: %s", old_source.id)
+                    stop_payload = {"action": "stop"}
+                    # Handing over to a source on a *different* player: the
+                    # outgoing backend keeps its own session to the speaker,
+                    # and a plain stop can leave its queue parked there ready
+                    # to resume behind the new backend's back. Tell it this
+                    # is a handoff so it clears the queue rather than parking
+                    # it (see SourceBase.is_source_switch).
+                    handoff = old_source.player_port != source.player_port
+                    if handoff:
+                        stop_payload["reason"] = "source_switch"
+                    logger.info("Stopping old source: %s%s", old_source.id,
+                                " (handoff to another player)" if handoff else "")
                     try:
                         await asyncio.wait_for(
-                            router._forward_to_source(old_source, {"action": "stop"}),
+                            router._forward_to_source(old_source, stop_payload),
                             timeout=3.0)
                     except asyncio.TimeoutError:
                         logger.warning("Timeout stopping old source %s — proceeding",
@@ -283,6 +306,7 @@ class SourceRegistry:
                 await router.media.broadcast("source_change", {
                     "active_source": id, "source_name": source.name,
                     "player": source.player,
+                    "player_port": source.player_port,
                 })
                 # Player-backed sources own their metadata — the player service
                 # will push the correct track within milliseconds, so a
@@ -309,6 +333,7 @@ class SourceRegistry:
                     await router.media.broadcast("source_change", {
                         "active_source": id, "source_name": source.name,
                         "player": source.player,
+                        "player_port": source.player_port,
                     })
                     actions.append("source_change")
 
@@ -317,6 +342,8 @@ class SourceRegistry:
             self._persist_active()
             await router.media.broadcast("source_change", {
                 "active_source": None, "player": None,
+                # Nothing active — point the UI back at the default player.
+                "player_port": PLAYER_PORT,
             })
             await router.media.push_idle("source_deactivated")
             actions.append("source_change_clear")
@@ -328,6 +355,7 @@ class SourceRegistry:
                 self._persist_active()
                 await router.media.broadcast("source_change", {
                     "active_source": None, "player": None,
+                    "player_port": PLAYER_PORT,
                 })
                 await router.media.push_idle("source_gone")
                 actions.append("source_change_clear")
@@ -402,6 +430,7 @@ class SourceRegistry:
             "active_source": persisted_id,
             "source_name": persisted.name,
             "player": persisted.player,
+            "player_port": persisted.player_port,
         })
         logger.info("Startup resync: restored active source: %s", persisted_id)
         return True
@@ -425,6 +454,7 @@ class SourceRegistry:
         self._persist_active()
         await router.media.broadcast("source_change", {
             "active_source": None, "player": None,
+            "player_port": PLAYER_PORT,
         })
         if push_idle:
             # Clear stale media so UI doesn't show old source's metadata

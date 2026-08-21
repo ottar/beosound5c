@@ -2,7 +2,8 @@
 # Reconcile BeoSound 5c services with /etc/beosound5c/config.json.
 #
 # Idempotent — safe to re-run any time the config changes:
-#   - enables + starts the player + dependencies for player.type
+#   - enables + starts the player + dependencies for player.type, plus the
+#     Beotone player whenever BEOTONE is in the menu (it has its own port)
 #   - disables + stops the other player implementations
 #   - enables + starts optional sources listed in the menu, disables others
 #   - try-restarts running beo-* services so they pick up the new config
@@ -44,6 +45,41 @@ case "$PLAYER_TYPE" in
         ;;
 esac
 
+# --- The speaker service runs alongside too --------------------------------
+# beo-player-beoplay owns the speakers themselves over NetworkLink (B&O radio
+# + the GO-menu grouping) rather than a streaming backend, so it is gated on
+# having speakers configured, not on player.type.
+if python3 -c "import json,sys; sys.exit(0 if (json.load(open('$CONFIG_FILE')).get('beoplay') or {}).get('speakers') else 1)" 2>/dev/null; then
+    beoplay_wanted=0
+    for want in ${WANT_PLAYERS[@]+"${WANT_PLAYERS[@]}"}; do
+        [ "$want" = "beo-player-beoplay" ] && beoplay_wanted=1
+    done
+    if [ "$beoplay_wanted" -eq 0 ]; then
+        WANT_PLAYERS+=(beo-player-beoplay)
+        echo "ℹ️  beoplay.speakers configured — running the speaker service"
+    fi
+fi
+
+# --- Beotone's player runs *alongside* the configured one -----------------
+# Beotone is the one non-exclusive player: it binds its own port (8784), so
+# MUSIC and BEOTONE both stay live and switchable from the menu without a
+# restart. Gate it on the BEOTONE menu entry — the same signal the optional
+# source services use below. player.type=beotone still works and then just
+# means Beotone is also the idle/default player, so guard against listing
+# the unit twice.
+if grep -q '"BEOTONE"' "$CONFIG_FILE"; then
+    beotone_wanted=0
+    for want in ${WANT_PLAYERS[@]+"${WANT_PLAYERS[@]}"}; do
+        if [ "$want" = "beo-player-beotone" ]; then
+            beotone_wanted=1
+        fi
+    done
+    if [ "$beotone_wanted" -eq 0 ]; then
+        WANT_PLAYERS+=(beo-player-beotone)
+        echo "ℹ️  BEOTONE in menu — running its player alongside $PLAYER_TYPE"
+    fi
+fi
+
 # --- Disable/stop players not in want set --------------------------------
 for svc in "${ALL_PLAYERS[@]}"; do
     keep=0
@@ -75,12 +111,15 @@ for entry in "${OPTIONAL_SOURCES[@]}"; do
 done
 
 # --- Restart running beo-* services so they pick up the new config -------
-# beo-ui reconnects automatically — skip it.
+# The kiosk (either browser) reconnects automatically — skip it. beo-ui-wpe
+# must be named explicitly: it is a separate unit from beo-ui, so the old
+# '^beo-ui\.service$' anchor never matched it and a config save restarted
+# the WPE kiosk under the user.
 # beo-input is restarted LAST because it may host the caller of this script
 # (the /config save handler runs in beo-input's process).
 ACTIVE=$(systemctl list-units --state=active --no-legend --plain 'beo-*.service' \
          | awk '{print $1}' \
-         | grep -Ev '^(beo-ui|beo-input)\.service$' || true)
+         | grep -Ev '^(beo-ui|beo-ui-wpe|beo-input)\.service$' || true)
 
 if [ -n "$ACTIVE" ]; then
     # shellcheck disable=SC2086

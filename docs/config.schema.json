@@ -50,7 +50,7 @@
         "type": {
           "type": "string",
           "enum": ["sonos", "bluesound", "beoplay", "music_assistant", "beotone"],
-          "description": "Player type. Determines which player service handles playback. All player services are installed; the type guard ensures only the matching one runs."
+          "description": "Default player: the one that handles playback when no source is driving it, and the fallback the volume adapter is derived from. All player services are installed and only the matching one runs — except beo-player-beotone, which has its own port and runs alongside whichever player this names whenever BEOTONE is in the menu, so MUSIC and BEOTONE stay switchable without a restart."
         },
         "ip": {
           "type": "string",
@@ -196,8 +196,11 @@
       "description": "Internet radio source settings.",
       "properties": {
         "source": {
-          "type": "string",
-          "description": "BeoLink IR source mapping (radio, n.radio, etc.)."
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" } }
+          ],
+          "description": "BeoLink IR source mapping (radio, n.radio, etc.). A list maps several buttons to this one source."
         },
         "station_buttons": {
           "type": "object",
@@ -216,7 +219,7 @@
 
     "beotone": {
       "type": "object",
-      "description": "Beotone backend connection (player.type=beotone). Beotone is an external FastAPI server that owns a merged local+Tidal library and drives B&O NetworkLink speakers over DLNA.",
+      "description": "Beotone backend connection. Beotone is an external FastAPI server that owns a merged local+Tidal library and drives B&O NetworkLink speakers over DLNA. Used whenever BEOTONE is in the menu — its player runs alongside the one named by player.type rather than replacing it.",
       "properties": {
         "host": {
           "type": "string",
@@ -241,6 +244,43 @@
           "type": "boolean",
           "default": true,
           "description": "Hide Tidal-only albums and artists from the BEOTONE browse (source=\"tidal\"). Rows marked \"both\" exist locally too and are always shown. Also removes dead ends: a Tidal-only album's tracks endpoint returns an empty list."
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "beoplay": {
+      "type": "object",
+      "description": "The B&O NetworkLink speakers themselves, driven by beo-player-beoplay (:8785) via pybeoplay. Setting `speakers` makes reconcile run that service alongside whatever player.type names — it owns B&O radio and the GO-menu grouping, both of which are speaker features rather than backend features. Speakers are keyed internally by B&O serial number, which is also Music Assistant's player id for the same speaker.",
+      "properties": {
+        "speakers": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "IP address of every speaker this device manages. The GO menu lists them in this order, and the order also settles ties deterministically."
+        },
+        "default_speaker": {
+          "type": "string",
+          "description": "Speaker to control before anything has been chosen in the GO menu — first boot, or a cleared state file. Matched against the serial number, the IP, or the speaker name. Falls back to player.ip, then the first entry in `speakers`."
+        },
+        "ignore_sources": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Sources that must not count as 'this speaker is playing' — typically a TV or HDMI input on a speaker that also plays music, so a film neither takes over the screen nor keeps it awake. Each entry is matched case-insensitively and EXACTLY (never as a substring) against the source's friendly name, the scheme of its source id (the part before ':'), or the whole source id. Beware the name: Beosound Stage calls both its HDMI input and the slot Music Assistant plays through \"Apple TV\", so match \"HDMI_A\" by scheme — matching the name would silence the music too."
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "beoradio": {
+      "type": "object",
+      "description": "The B&O Radio source (beo-source-beoradio, :8786), which browses the speaker's own favourites and plays them through beo-player-beoplay. Menu key RADIO.",
+      "properties": {
+        "source": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" } }
+          ],
+          "description": "BeoRemote/Beolink button(s) that select this source, e.g. \"radio\" or [\"radio\", \"n.radio\"]. Pressing one starts the last station, or the speaker's first favourite on a fresh boot. Button names are matched case-insensitively; a button may only be mapped by one source."
         }
       },
       "additionalProperties": false

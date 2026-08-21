@@ -263,3 +263,29 @@ class TestHandleBroadcast:
         assert resp.status == 200
         call = fake_router_instance.media.broadcast.call_args
         assert call.args[0] == "unknown"
+
+
+class TestHandleSourcePlayerPort:
+    """player_port must survive the whitelist.
+
+    Regression: Beotone registered correctly and the registry applied the
+    field correctly, but handle_source silently dropped it, so Beotone's
+    source kept pointing at the shared player port (8766) on the live
+    device and every transport/volume call went to the wrong backend.
+    """
+
+    def test_player_port_is_forwarded(self, fake_router_instance):
+        _run(handle_source(_FakeRequest({
+            "id": "beotone", "state": "available", "name": "Beotone",
+            "command_url": "http://localhost:8783/command",
+            "player_port": 8784,
+        })))
+        _, kwargs = fake_router_instance.registry.update.call_args
+        assert kwargs["player_port"] == 8784
+
+    def test_absent_player_port_is_not_invented(self, fake_router_instance):
+        _run(handle_source(_FakeRequest({
+            "id": "spotify", "state": "available", "name": "Spotify",
+        })))
+        _, kwargs = fake_router_instance.registry.update.call_args
+        assert "player_port" not in kwargs

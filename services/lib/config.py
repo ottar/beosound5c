@@ -110,13 +110,18 @@ def _validate(config: dict, path: str) -> list[str]:
             source_cfg.get("source")
             or (value.get("source") if isinstance(value, dict) else None)
         )
-        if source_btn:
-            if source_btn in source_buttons:
+        # A string or a list — one source may own several remote buttons
+        # (B&O radio answers to both RADIO and N.RADIO), so the duplicate
+        # check runs per button rather than per source.
+        btns = ([source_btn] if isinstance(source_btn, str)
+                else list(source_btn or []))
+        for btn in (str(b).strip().lower() for b in btns if str(b).strip()):
+            if btn in source_buttons:
                 errors.append(
-                    f"source button '{source_btn}' mapped by both "
-                    f"'{source_buttons[source_btn]}' and '{sid}'"
+                    f"source button '{btn}' mapped by both "
+                    f"'{source_buttons[btn]}' and '{sid}'"
                 )
-            source_buttons[source_btn] = sid
+            source_buttons[btn] = sid
 
     # ── Warning: news source requires Guardian API key ──
     # Not fatal at router level because only beo-source-news actually
