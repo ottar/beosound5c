@@ -55,7 +55,9 @@ const MA_ALL_CATEGORIES = [
     { title: 'ALBUMS', path: 'menu/ma_albums', section: 'albums' },
     { title: 'PLAYLISTS', path: 'menu/ma_playlists', section: 'playlists' },
     { title: 'TRACKS', path: 'menu/ma_tracks', section: 'tracks' },
-    { title: 'RADIO', path: 'menu/ma_radio', section: 'radios' },
+    // No RADIO here: radio is the speaker's own source and lives in the
+    // top-level RADIO menu (sources/beoradio), so an MA library-radio entry
+    // would just be a second, worse RADIO in the same menu.
 ];
 
 const MA_CATEGORIES = (() => {
@@ -69,8 +71,8 @@ const MA_CATEGORIES = (() => {
 // Opt these MA browse routes into the hold-GO context menu (hardware-input.js
 // checks this Set before arming the hold timer). Only routes whose iframe
 // understands 'context_open'/'go_release' — i.e. the MA arc-list — register.
-window.ContextMenuRoutes = window.ContextMenuRoutes || new Set();
-MA_CATEGORIES.forEach(cat => window.ContextMenuRoutes.add(cat.path));
+// The Set is created by hardware-input.js, which is the code that reads it.
+MA_CATEGORIES.forEach(cat => window.ContextMenuRoutes?.add(cat.path));
 
 /** Tell the shared MA iframe which category to show as its root list.
  *  Re-parenting the preloaded iframe on navigation reloads its document, so

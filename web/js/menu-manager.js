@@ -179,9 +179,21 @@ class MenuManager {
 
     /**
      * Dynamically load a source's view script (web/sources/{preset}/view.js).
+     *
+     * Loaded at most once per preset. Two callers can reach here before
+     * either script has run — the menu build and ws-dispatcher's
+     * source_change both check `SourcePresets[preset]` first, and that is
+     * only set once the file has executed — and the file was then evaluated
+     * twice. A view whose top level declares a `const` (beoradio) threw
+     * "already been declared" on the second pass, which on a different
+     * ordering would have cost that source its registration entirely.
      */
     loadSourceScript(preset) {
-        return new Promise(resolve => {
+        this._sourceScripts = this._sourceScripts || new Map();
+        const inFlight = this._sourceScripts.get(preset);
+        if (inFlight) return inFlight;
+
+        const loading = new Promise(resolve => {
             const existing = document.head.querySelector(`script[data-preset="${preset}"]`);
             if (existing) existing.remove();
 
@@ -205,10 +217,16 @@ class MenuManager {
             };
             script.onerror = () => {
                 console.warn(`[MENU] Source script not found: ${preset}`);
+                // Forget the failure so a later attempt can retry — a
+                // missing file is usually a service still coming up.
+                this._sourceScripts.delete(preset);
                 resolve();
             };
             document.head.appendChild(script);
         });
+
+        this._sourceScripts.set(preset, loading);
+        return loading;
     }
 
     // ── Iframe preloading ──

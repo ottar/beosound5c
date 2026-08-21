@@ -1322,13 +1322,17 @@ html, body {
 }
 
 /* ── LIGHTS Source (Home Assistant) ──────────────────────────────
-   Same left-aligned arc layout as JOIN — see #join-arc-container above. */
+   Left-aligned arc rows like JOIN (see #join-arc-container above), but
+   a row is only a name over a brightness bar — no sublabel, no badge.
+   The bar's track is on EVERY row, so the list reads as a column of
+   level meters and an off light is an empty track, not a blank row. */
 
 #lights-arc-container .cd-arc-item-name {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   display: block;
+  max-width: 100%;
   -webkit-line-clamp: unset;
   font-size: var(--fs-control-item);
 }
@@ -1337,54 +1341,52 @@ html, body {
   font-size: var(--fs-control-item-selected);
 }
 
+/* Column row: the badge slot is gone, so the bar sits under the name
+   and the row is as tall as its own content. */
 #lights-arc-container .cd-arc-item {
   width: 280px;
-  justify-content: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
 }
 #lights-arc-container .cd-arc-item-text {
+  width: 100%;
   text-align: left;
 }
 
-/* Off lights — dimmed like JOIN's no-content rows */
+/* Off lights — dimmed like JOIN's no-content rows. The empty track
+   carries "off"; the row keeps its name legible. */
 .lights-item-off .cd-arc-item-name { color: rgba(var(--text-primary-rgb), 0.55); }
-.lights-item-off .cd-arc-item-sublabel { color: rgba(var(--text-primary-rgb), 0.25); }
 
 /* Unavailable lights — greyed further, all input on them is a no-op */
 .lights-item-unavailable .cd-arc-item-name { color: rgba(var(--text-primary-rgb), 0.3); }
-.lights-item-unavailable .cd-arc-item-sublabel { color: rgba(var(--text-primary-rgb), 0.2); }
 
-/* Lamp badge — filled when on, outline when off (same SVG markup,
-   fill/stroke toggled by class so no separate icon assets are needed) */
-.lights-lamp-badge svg { width: 40px; height: 40px; }
-.lights-lamp-badge path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.lights-lamp-on { color: rgba(var(--lamp-on-rgb), 0.95); }
-.lights-lamp-on path { fill: currentColor; stroke: none; }
-.lights-lamp-off { color: rgba(var(--text-primary-rgb), 0.35); }
-.lights-lamp-unavailable { color: rgba(var(--text-primary-rgb), 0.15); }
-
-/* Brightness bar under the selected row — mirrors .join-vol/.join-vol-fill */
+/* Brightness bar — 240px, the widest that survives the worst wheel-rim
+   trim (~24px on the centre row) unchanged, so levels stay comparable
+   down the list. Mirrors .join-vol/.join-vol-fill otherwise. */
 .lights-vol {
-  width: 110px;
+  width: 240px;
   height: 3px;
-  margin-top: 5px;
+  margin-top: 8px;
   border-radius: 1.5px;
-  background: rgba(var(--fill-rgb), 0.15);
+  background: rgba(var(--fill-rgb), 0.13);
   overflow: hidden;
 }
 .lights-vol-fill {
   height: 100%;
   border-radius: 1.5px;
-  background: rgba(var(--lamp-on-rgb), 0.85);
+  background: rgba(var(--lamp-on-rgb), 0.75);
   transition: width 80ms linear;
 }
-.cd-arc-item-selected .lights-vol { background: rgba(var(--fill-rgb), 0.25); }
+.cd-arc-item-selected .lights-vol {
+  height: 4px;
+  margin-top: 10px;
+  background: rgba(var(--fill-rgb), 0.22);
+}
 .cd-arc-item-selected .lights-vol-fill { background: rgba(var(--lamp-on-rgb), 1); }
+
+.lights-item-unavailable .lights-vol { background: rgba(var(--fill-rgb), 0.06); }
 
 .lights-empty {
   position: absolute;

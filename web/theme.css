@@ -77,7 +77,7 @@
   --menu-arc-end-rgb: var(--accent-rgb) /* 0, 255, 204 */;
   --volume-arc-rgb: var(--accent-rgb);
   --laser-beam-rgb: var(--accent-rgb);
-  --laser-dot-rgb: 128, 204, 255;
+  --laser-dot-rgb: var(--accent-rgb) /* 128, 204, 255 */;
 
   /* ════ Type scale ═════════════════════════════════════════════════
    * Font sizes, named by role like the colors above. px values are
@@ -86,7 +86,11 @@
 
   /* Arc list (softarc) */
   --fs-arc-item: 1.25rem;            /* .item-name base */
-  --fs-arc-item-selected: 1.25rem;
+  /* The selected row is the list's only emphasis — the arc barely shrinks
+     the outer rows (Constants.softarc.scaleFloor 0.84), so the size step
+     has to carry it. 1.75rem sits comfortably inside the 92px row pitch
+     (baseItemSize 72 + 20 padding) at line-height 1.2. */
+  --fs-arc-item-selected: 1.75rem;
   --fs-arc-item-unselected: 1.25rem;
   --fs-arc-section-header: 1.5rem;     /* Discover section dividers */
   --fs-arc-cover-icon: 1.4rem;       /* icon in small cover rows */

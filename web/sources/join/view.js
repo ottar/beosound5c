@@ -8,7 +8,8 @@
  *    this speaker to the selected group. Arc pattern matches CD view.
  *  - music_assistant: lists MA players; GO toggles group membership
  *    relative to the current target speaker (+name adds, −name removes),
- *    and "PLAY ON name" entries switch the playback target.
+ *    and "CONTROL name" entries switch which speaker this controls
+ *    (control only — playback is never moved).
  *
  * Context: menu/join — Arc list of speakers. GO acts on selected.
  */
@@ -344,7 +345,7 @@ window.JoinView = (() => {
         })));
     }
 
-    /** Music Assistant mode: target marker + group toggles + PLAY ON entries.
+    /** Music Assistant mode: target marker + group toggles + CONTROL entries.
      *
      * /player/network items: {id, name, state, is_target, in_group,
      * can_join, volume, title, artist, album, artwork_url, group}. The
@@ -408,7 +409,7 @@ window.JoinView = (() => {
                 ...base(d),
                 id: `ma-playon-${d.id}`,
                 type: 'ma-target',
-                label: `PLAY ON ${d.name}`,
+                label: `CONTROL ${d.name}`,
             });
         }
     }

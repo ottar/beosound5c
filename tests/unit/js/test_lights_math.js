@@ -82,6 +82,20 @@ describe('LightsMath.stepBrightness', () => {
         assert.ok(next > 50 && next < 51);
     });
 
+    it('a full 0→100 sweep is about half a turn of the wheel', () => {
+        // The wheel emits ~72 events per revolution, and the lights view
+        // steps four times as fast as master volume so a lamp takes half
+        // a turn. Guard the feel, not the exact number.
+        let pct = 0;
+        let steps = 0;
+        while (pct < 100 && steps < 1000) {
+            pct = LightsMath.stepBrightness(pct, 'clock', 10);
+            steps++;
+        }
+        assert.ok(steps > 28 && steps < 45,
+            `expected a ~half-turn sweep (28–45 events), got ${steps}`);
+    });
+
     it('steps are non-linear: bigger jumps near 0 than near 100', () => {
         const lowStep = LightsMath.stepBrightness(5, 'clock', 10) - 5;
         const highStep = LightsMath.stepBrightness(95, 'clock', 10) - 95;

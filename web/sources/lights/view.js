@@ -11,6 +11,12 @@
  *  - ‹ / › step the selected light's colour temperature ±250K.
  *  - Short GO toggles the selected light on/off.
  *
+ * A row is a name over a 240px brightness bar, and nothing else: no
+ * percentage, no kelvin, no lamp glyph. The bar's track is drawn on
+ * EVERY row (not just the selected one) so the whole list reads as a
+ * column of level meters — an off light is an empty track rather than
+ * a blank row. Lights with no brightness support read full or empty.
+ *
  * Backend contract (beo-homeassistant, :8781 by default):
  *  - GET  {haServiceUrl}/ha/entities?domain=light
  *         -> { label, entities: [{entity_id, name, state, attributes}] }
@@ -26,7 +32,13 @@
 // without needing to stub the DOM/fetch/etc.
 
 const KELVIN_STEP = 250;
-const DEBOUNCE_MS = 150;
+// Throttle window, not a debounce: the first wheel event goes out at
+// once and the rest follow at this cadence for as long as the wheel is
+// turning, so the lamp tracks the wheel instead of jumping when you
+// stop. It also sets how coarse a fast spin looks — every event inside
+// one window collapses into a single jump — so it is kept just under a
+// Hue bridge's ~10 calls/s per light rather than as slow as it could be.
+const SEND_INTERVAL_MS = 100;
 const ECHO_SUPPRESS_MS = 1500;
 
 const CT_CAPABLE = 'color_temp';
@@ -41,12 +53,18 @@ function pctFromBrightness(brightness) {
 
 /** Same non-linear accumulation as the master volume wheel and JOIN's
  * per-speaker volume (hardware-input.js / join/view.js handleVolumeEvent):
- * finer steps at low values, coarser near the top. */
+ * finer steps at low values, coarser near the top.
+ *
+ * The divisor is a QUARTER of the master volume wheel's (3.5 vs. 14) on
+ * purpose: the wheel emits ~72 events per revolution, so /14 spent two
+ * full turns on one lamp and /7 one. At /3.5 the sweep is ~36 events —
+ * half a turn, which is as much wheel as a lamp is worth. Volume keeps
+ * its own feel; this is only the lights view. */
 function stepBrightness(pct, direction, speed) {
     const dirSign = direction === 'clock' ? 1 : -1;
     const s = speed || 10;
     const scale = 1.5 - (pct / 100) * 0.9;
-    const next = pct + dirSign * (s / 14) * scale;
+    const next = pct + dirSign * (s / 3.5) * scale;
     return Math.max(0, Math.min(100, next));
 }
 
@@ -77,10 +95,6 @@ window.LightsMath = {
 window.LightsView = (() => {
     const HA_URL = getServiceUrl('haServiceUrl', 8781);
 
-    const LAMP_SVG = '<svg viewBox="0 0 24 24" width="40" height="40">'
-        + '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-6 6c0 2.3 1.2 3.6 2.2 4.7.7.8 1.3 1.5 1.3 2.3h5'
-        + 'c0-.8.6-1.5 1.3-2.3C15.8 12.6 17 11.3 17 9a6 6 0 0 0-6-6z"/></svg>';
-
     // ── State ──
     let menuActive = false;
     let mountGen = 0;   // increments per init(); suspended stale inits bail
@@ -96,7 +110,7 @@ window.LightsView = (() => {
     let lastScrollTime = 0;
     let lastClickedItemId = null;
 
-    // Per-entity debounced service calls + echo suppression bookkeeping.
+    // Per-entity throttled service calls + echo suppression bookkeeping.
     // These persist across mount cycles (a queued change must survive a
     // quick nav-away/back, and lastKnownPct/lastSentAt are session-scoped).
     const pendingByEntity = new Map();   // entityId -> { data?, off?, timer }
@@ -163,12 +177,14 @@ window.LightsView = (() => {
         };
     }
 
-    function sublabelFor(m) {
-        if (m.unavailable) return 'UNAVAILABLE';
-        if (!m.on) return 'OFF';
-        if (!m.supportsBrightness) return 'ON';
-        const pct = `${Math.round(m.brightnessPct)}%`;
-        return m.supportsCt ? `${pct} · ${Math.round(m.kelvin)} K` : pct;
+    /** The bar's fill, 0–100. An off or unavailable light reads empty;
+     * a light with no brightness support is simply full or empty. The
+     * remembered level of an off light is deliberately NOT shown — off
+     * is off. */
+    function levelFor(m) {
+        if (m.unavailable || !m.on) return 0;
+        if (!m.supportsBrightness) return 100;
+        return Math.max(0, Math.min(100, Math.round(m.brightnessPct)));
     }
 
     // ── Lifecycle ──
@@ -213,7 +229,7 @@ window.LightsView = (() => {
     }
 
     function destroy() {
-        // Flush any pending debounced service call immediately (fire-and
+        // Flush any pending throttled service call immediately (fire-and
         // forget) so a queued brightness/CT change isn't lost on nav-away.
         for (const entityId of Array.from(pendingByEntity.keys())) {
             flushEntity(entityId);
@@ -297,12 +313,9 @@ window.LightsView = (() => {
         for (const item of arcItems) patchRow(item);
     }
 
-    /** Patch a single row's DOM in place: dimming, lamp glyph, sublabel,
-     * brightness bar. Used both for optimistic (wheel/GO/‹›) feedback and
-     * for background merges. Selection state is read from the row's own
-     * class rather than passed in, since callers may not know it. */
+    /** Patch a single row's DOM in place: dimming and bar fill. Used both
+     * for optimistic (wheel/GO/‹›) feedback and for background merges. */
     function patchRow(item) {
-        item.sublabel = sublabelFor(item);
         const container = document.getElementById('lights-arc-container');
         if (!container) return;
         const el = container.querySelector(`[data-item-id="${item.id}"]`);
@@ -311,40 +324,24 @@ window.LightsView = (() => {
         el.classList.toggle('lights-item-unavailable', !!item.unavailable);
         el.classList.toggle('lights-item-off', !item.unavailable && !item.on);
 
-        const lamp = el.querySelector('.lights-lamp-badge');
-        if (lamp) {
-            lamp.classList.remove('lights-lamp-on', 'lights-lamp-off', 'lights-lamp-unavailable');
-            lamp.classList.add(item.unavailable ? 'lights-lamp-unavailable'
-                : (item.on ? 'lights-lamp-on' : 'lights-lamp-off'));
-        }
-
-        const subEl = el.querySelector('.cd-arc-item-sublabel');
-        if (subEl) subEl.textContent = item.sublabel;
-
         syncBar(el, item);
     }
 
-    /** Add/remove/update the brightness bar for a row. Visible only on
-     * the selected row of an on, dimmable, available light. */
+    /** Update the row's bar fill. The bar itself is always present (the
+     * track is part of every row), so this only moves the fill. */
     function syncBar(el, item) {
-        const selected = el.classList.contains('cd-arc-item-selected');
-        const showBar = selected && item.on && item.supportsBrightness && !item.unavailable;
-        let bar = el.querySelector('.lights-vol');
-        if (showBar) {
-            if (!bar) {
-                const textWrapper = el.querySelector('.cd-arc-item-text');
-                bar = document.createElement('div');
-                bar.className = 'lights-vol';
-                const fill = document.createElement('div');
-                fill.className = 'lights-vol-fill';
-                bar.appendChild(fill);
-                textWrapper?.appendChild(bar);
-            }
-            const fill = bar.querySelector('.lights-vol-fill');
-            if (fill) fill.style.width = `${Math.round(item.brightnessPct)}%`;
-        } else if (bar) {
-            bar.remove();
-        }
+        const fill = el.querySelector('.lights-vol-fill');
+        if (fill) fill.style.width = `${levelFor(item)}%`;
+    }
+
+    function buildBar(item) {
+        const bar = document.createElement('div');
+        bar.className = 'lights-vol';
+        const fill = document.createElement('div');
+        fill.className = 'lights-vol-fill';
+        fill.style.width = `${levelFor(item)}%`;
+        bar.appendChild(fill);
+        return bar;
     }
 
     // ── Arc Browser ──
@@ -356,10 +353,7 @@ window.LightsView = (() => {
      * entry (handleVolumeEvent/handleButton) is visible on the matching
      * ``lights`` entry too. */
     function buildArcItems() {
-        arcItems = lights.map(m => {
-            m.sublabel = sublabelFor(m);
-            return m;
-        });
+        arcItems = lights.slice();
     }
 
     function getVisibleItems() {
@@ -426,30 +420,9 @@ window.LightsView = (() => {
             if (item.isSelected) nameEl.classList.add('selected');
             nameEl.textContent = item.label;
             textEl.appendChild(nameEl);
-
-            const subEl = document.createElement('div');
-            subEl.className = 'cd-arc-item-sublabel';
-            subEl.textContent = item.sublabel;
-            textEl.appendChild(subEl);
-
-            if (item.isSelected && item.on && item.supportsBrightness && !item.unavailable) {
-                const bar = document.createElement('div');
-                bar.className = 'lights-vol';
-                const fill = document.createElement('div');
-                fill.className = 'lights-vol-fill';
-                fill.style.width = `${Math.round(item.brightnessPct)}%`;
-                bar.appendChild(fill);
-                textEl.appendChild(bar);
-            }
+            textEl.appendChild(buildBar(item));
 
             el.appendChild(textEl);
-
-            const badge = document.createElement('div');
-            badge.className = 'cd-arc-item-badge lights-lamp-badge';
-            badge.classList.add(item.unavailable ? 'lights-lamp-unavailable'
-                : (item.on ? 'lights-lamp-on' : 'lights-lamp-off'));
-            badge.innerHTML = LAMP_SVG;
-            el.appendChild(badge);
 
             container.appendChild(el);
             // After append: connected, so the rim trim can measure the row.
@@ -568,27 +541,51 @@ window.LightsView = (() => {
         }
     }
 
-    // ── Debounced sender ──
+    // ── Throttled sender ──
+    //
+    // Leading-edge throttle per entity: the first change goes out
+    // immediately and further ones follow every SEND_INTERVAL_MS while
+    // the wheel keeps turning, always carrying the latest merged value.
+    // A trailing call is guaranteed because a change that arrives inside
+    // the window schedules the timer rather than being dropped.
+
+    /** Store ``pending`` for ``entityId`` and make sure it gets sent:
+     * now if the entity is idle and outside the throttle window, else on
+     * a timer for the remainder of it. */
+    function scheduleSend(entityId, pending) {
+        pendingByEntity.set(entityId, pending);
+        if (pending.timer) return;
+
+        const since = Date.now() - (lastSentAt.get(entityId) ?? 0);
+        const wait = Math.max(0, SEND_INTERVAL_MS - since);
+        if (wait === 0 && !inFlightEntities.has(entityId)) {
+            flushEntity(entityId);
+            return;
+        }
+        // In flight with the window already expired: retry a full window
+        // later rather than piling a second request on the same light.
+        pending.timer = setTimeout(() => { flushEntity(entityId); },
+                                   wait || SEND_INTERVAL_MS);
+    }
 
     function queueChange(entityId, patch) {
-        let pending = pendingByEntity.get(entityId);
-        if (!pending || pending.off) pending = { data: {} };
+        const existing = pendingByEntity.get(entityId);
+        // A queued turn_off is superseded — but clear ITS timer first,
+        // or the orphan fires and flushes this change early.
+        if (existing?.off && existing.timer) clearTimeout(existing.timer);
+        const pending = (existing && !existing.off) ? existing : { data: {} };
         pending.data = { ...pending.data, ...patch };
-        if (pending.timer) clearTimeout(pending.timer);
-        pending.timer = setTimeout(() => { flushEntity(entityId); }, DEBOUNCE_MS);
-        pendingByEntity.set(entityId, pending);
+        scheduleSend(entityId, pending);
     }
 
     function queueOff(entityId) {
         const existing = pendingByEntity.get(entityId);
         if (existing?.timer) clearTimeout(existing.timer);
-        const pending = { off: true };
-        pending.timer = setTimeout(() => { flushEntity(entityId); }, DEBOUNCE_MS);
-        pendingByEntity.set(entityId, pending);
+        scheduleSend(entityId, { off: true });
     }
 
     /** Fire the queued change for one entity now (used by the trailing
-     * debounce timer, and by destroy()/GO to flush immediately). */
+     * throttle timer, and by destroy()/GO to flush immediately). */
     function flushEntity(entityId) {
         const pending = pendingByEntity.get(entityId);
         if (!pending) return Promise.resolve();
@@ -603,6 +600,11 @@ window.LightsView = (() => {
      * toggle, which must send no data per the API contract). */
     function sendService(entityId, pending) {
         inFlightEntities.add(entityId);
+        // Stamped when the request LEAVES, not when it lands: it starts
+        // the throttle window (so a slow HA doesn't stretch the cadence)
+        // and the echo-suppression window (which must cover the round
+        // trip, not begin after it).
+        lastSentAt.set(entityId, Date.now());
         const body = pending.off
             ? { domain: 'light', service: 'turn_off', entity_id: entityId }
             : {
@@ -613,8 +615,6 @@ window.LightsView = (() => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
-        }).then(() => {
-            lastSentAt.set(entityId, Date.now());
         }).catch(e => {
             console.warn('[LIGHTS] Service call failed:', e);
         }).finally(() => {
@@ -646,8 +646,13 @@ window.LightsView = (() => {
         const dirSign = data.direction === 'clock' ? 1 : -1;
         if (!item.on && dirSign < 0) return true;  // wheel-down on an off light: no-op
 
+        // An off light dims up from 0, not from its remembered level:
+        // the empty bar you are looking at IS the starting point, so the
+        // wheel moves what you see. (GO is the other affordance — it
+        // hands the light back to HA, which restores its own level.)
         const wasOff = !item.on;
-        const nextPct = LightsMath.stepBrightness(item.brightnessPct, data.direction, data.speed || 10);
+        const base = item.on ? item.brightnessPct : 0;
+        const nextPct = LightsMath.stepBrightness(base, data.direction, data.speed || 10);
 
         if (wasOff) item.on = true;
         item.brightnessPct = nextPct;
@@ -675,7 +680,7 @@ window.LightsView = (() => {
             if (!item || item.unavailable) return true;
 
             // Explicit toggle overrides any queued brightness/CT change —
-            // drop the pending debounce, this is the authoritative command.
+            // drop anything queued, this is the authoritative command.
             const pending = pendingByEntity.get(item.id);
             if (pending?.timer) clearTimeout(pending.timer);
             pendingByEntity.delete(item.id);

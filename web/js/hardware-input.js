@@ -374,6 +374,15 @@ const GO_DOUBLE_MS = 300;
 // the laser can change routes mid-hold.
 let contextHoldTimer = null;
 let contextMenuRoute = null;
+// Owned here, by the code that reads it, so the source views only ever
+// add to it. It used to be created by whichever view.js loaded first —
+// beoradio made an Array, MA a Set — and the loser then threw at load
+// (Array has no .add), taking its whole SourcePresets registration with
+// it. An Array also silently disabled the feature, since this file asks
+// for .has(). Normalises anything a stale script may have left behind.
+window.ContextMenuRoutes = window.ContextMenuRoutes instanceof Set
+    ? window.ContextMenuRoutes
+    : new Set(window.ContextMenuRoutes || []);
 // True from the moment the PLAYING hold timer fires until the GO release is
 // handled — open() fetches async, so the release can arrive before isOpen
 // flips; this flag lets the release cancel the pending open cleanly.
@@ -402,9 +411,13 @@ function handleButtonEvent(uiStore, data) {
         window.CameraOverlayManager.handleAction(button)) return;
 
     // While the speaker overlay is open it owns GO (join/leave) and long-GO
-    // (play here / transfer queue); other buttons are swallowed so they
+    // (choose the room this controls); other buttons are swallowed so they
     // don't act on the view underneath.
     if (window.SpeakerOverlay?.isOpen) {
+        // go_down starts the hold-to-select timer: picking the target fires
+        // mid-hold so it is visible while the button is still down, rather
+        // than only once you let go.
+        if (button === 'go_down') { window.SpeakerOverlay.handleGoDown(); return; }
         if (button === 'go') { window.SpeakerOverlay.handleGo(); return; }
         if (button === 'go_long') { window.SpeakerOverlay.handleGoLong(); return; }
         return;
@@ -571,6 +584,11 @@ function sendToRouter(action) {
     const payload = {
         device_type: 'Audio',
         device_name: AppConfig.deviceName || 'unknown',
+        // These are the BeoSound's own buttons, not a BeoRemote's. The
+        // router's Audio/Video handling is about which remote device types
+        // this box answers for and must not decide whether our own GO gets
+        // routed at all — see router.route_event.
+        origin: 'ui',
         action: action
     };
     console.log(`[ROUTER] Sending action: ${action}`);

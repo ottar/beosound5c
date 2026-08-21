@@ -340,6 +340,17 @@ function handleSourceChange(uiStore, data) {
     uiStore.activeSourcePlayer = player;
     uiStore.setActivePlayingPreset(sourceId);
 
+    // Retarget the player URL: Beotone runs its own player on its own port
+    // alongside Music Assistant's, so "the player" depends on what is
+    // playing. speaker-overlay.js and playing-context-menu.js read
+    // AppConfig.playerUrl lazily on every call, so this reaches them too.
+    // Older routers omit player_port — fall back to the default player.
+    const playerPort = data.player_port || 8766;
+    if (window.AppConfig) {
+        window.AppConfig.playerUrl = `http://localhost:${playerPort}`;
+    }
+    uiStore.activePlayerPort = playerPort;
+
     // Remote-triggered source start: arm immersive mode so the
     // subsequent navigate to menu/playing drops straight into the
     // immersive view instead of flashing the menu for a beat. Only

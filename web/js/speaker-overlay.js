@@ -14,10 +14,19 @@
 
 const SpeakerOverlay = (() => {
     const PLAYER_URL = () => (window.AppConfig?.playerUrl) || 'http://localhost:8766';
+    // Players that serve /player/network + /player/join. Both speak the
+    // same contract, so the overlay needs no per-player branching.
+    const GROUPING_PLAYERS = new Set(['music_assistant', 'beoplay']);
 
     let isOpen = false;
     let speakers = [];      // [{id, name, isTarget, inGroup, canJoin}]
     let selectedIndex = 0;
+    // Hold GO this long to make the highlighted speaker the target. Longer
+    // than input.py's 0.6s go/go_long split on purpose: this one commits a
+    // room change, so it should take a deliberate hold.
+    const HOLD_SELECT_MS = 1000;
+    let holdTimer = null;
+    let holdFired = false;
     let idleTimer = null;
     let timeoutMs = 15000;  // overridden from config.join.overlay_timeout
     let configLoaded = false;
@@ -45,7 +54,7 @@ const SpeakerOverlay = (() => {
         el = document.createElement('div');
         el.id = 'speaker-overlay';
         el.innerHTML = '<div class="spk-title">SPEAKERS</div><div class="spk-list"></div>' +
-            '<div class="spk-help">GO — GROUP / UNGROUP<br>HOLD GO — PLAY HERE<br>' +
+            '<div class="spk-help">GO — GROUP / UNGROUP<br>HOLD GO — CONTROL HERE<br>' +
             'VOLUME WHEEL — SPEAKER LEVEL</div>';
         document.body.appendChild(el);
         return el;
@@ -59,7 +68,13 @@ const SpeakerOverlay = (() => {
         ]);
         if (!statusResp.ok) return null;
         const status = await statusResp.json();
-        if ((status.player || '') !== 'music_assistant') return null;  // MA only
+        // Only players that actually implement grouping. PLAYER_URL()
+        // follows the active source, so this reads whichever player is
+        // behind what's playing: Music Assistant groups through MA, and
+        // beoplay groups the speakers directly over NetworkLink (which
+        // mirrors MA anyway, since both end up at the same speakers).
+        // Anything else — a backend with no /player/join — bows out.
+        if (!GROUPING_PLAYERS.has(status.player || '')) return null;
         if (!netResp.ok) return [];
         const net = await netResp.json();
         return net.map(d => ({
@@ -147,6 +162,9 @@ const SpeakerOverlay = (() => {
 
     function close() {
         if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+        // Drop any in-flight hold so a timer armed just before the overlay
+        // closed can't retarget a speaker afterwards.
+        endHold();
         if (el) el.classList.remove('visible');
         isOpen = false;
     }
@@ -170,6 +188,9 @@ const SpeakerOverlay = (() => {
      *  which is the group anchor). Returns true = consumed. */
     async function handleGo() {
         if (!isOpen) return false;
+        // The hold already selected a target — this is just the finger
+        // coming off, and must not also toggle group membership.
+        if (endHold()) return true;
         const s = speakers[selectedIndex];
         resetIdle();
         if (!s || s.isTarget) return true;
@@ -198,14 +219,46 @@ const SpeakerOverlay = (() => {
         return true;
     }
 
-    /** Long GO: make the highlighted speaker the playback target ("play
-     *  here") — the player service transfers the active queue to it.
+    /** GO pressed: arm the hold-to-select timer.
+     *
+     *  Selecting the target fires at HOLD_SELECT_MS *while the button is
+     *  still down*, not on release. Waiting for release gave no feedback
+     *  during the hold, so you could not tell whether the press had
+     *  registered until you let go — and by then it was already done.
      *  Returns true = consumed. */
-    async function handleGoLong() {
+    function handleGoDown() {
+        if (!isOpen) return false;
+        resetIdle();
+        holdFired = false;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+            holdFired = true;      // swallow the release that follows
+            selectTarget();
+        }, HOLD_SELECT_MS);
+        return true;
+    }
+
+    /** Release: only meaningful if the hold hasn't already acted. */
+    function endHold() {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        const fired = holdFired;
+        holdFired = false;
+        return fired;
+    }
+
+    /** Make the highlighted speaker the one this BeoSound controls.
+     *  Control only — the music stays where it is. To move it, start it
+     *  again from the room you want it in. */
+    async function selectTarget() {
         if (!isOpen) return false;
         const s = speakers[selectedIndex];
         resetIdle();
         if (!s || s.isTarget) return true;
+        // Mark it immediately: the round-trip below can take a moment, and
+        // the whole point of firing mid-hold is that you see it land.
+        speakers.forEach(x => { x.isTarget = (x.id === s.id); });
+        render();
         try {
             await fetch(`${PLAYER_URL()}/player/select_target`, {
                 method: 'POST',
@@ -223,6 +276,17 @@ const SpeakerOverlay = (() => {
         } catch (e) {
             console.warn('[SpeakerOverlay] select_target failed:', e);
         }
+        return true;
+    }
+
+    /** Release after a long hold. The selection already happened at the
+     *  HOLD_SELECT_MS mark, so this only has to clear the timer — acting
+     *  again here is exactly the release-triggered behaviour we removed.
+     *  Returns true = consumed. */
+    function handleGoLong() {
+        if (!isOpen) return false;
+        endHold();
+        resetIdle();
         return true;
     }
 
@@ -264,7 +328,8 @@ const SpeakerOverlay = (() => {
 
     return {
         get isOpen() { return isOpen; },
-        open, close, handleNav, handleGo, handleGoLong, handleVolumeEvent, onLaserActivity,
+        open, close, handleNav, handleGo, handleGoDown, handleGoLong,
+        handleVolumeEvent, onLaserActivity,
     };
 })();
 

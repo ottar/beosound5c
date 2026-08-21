@@ -49,10 +49,16 @@ const AppConfig = {
     // Beotone library source (external Beotone backend)
     beotoneServiceUrl: 'http://localhost:8783',
 
+    // B&O Radio source (beo-source-beoradio) — the speaker's own radio
+    // favourites, played via the speaker service on :8785.
+    beoradioServiceUrl: 'http://localhost:8786',
+
     // Home Assistant bridge (beo-homeassistant)
     haServiceUrl: 'http://localhost:8781',
 
-    // Player service (Sonos/BlueSound — for direct transport commands)
+    // Player service (for direct transport commands). This is the idle
+    // default; ws-dispatcher.js retargets it on every source_change, since
+    // Beotone's player runs on its own port alongside the shared one.
     playerUrl: 'http://localhost:8766',
 
     // WebSocket endpoints (browser connects to same host as web UI)

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radio - Beosound 5c</title>
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/x-icon" href="../assets/favicons/favicon.ico">
+    <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicons/favicon-16x16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicons/favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="../assets/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="../assets/favicons/android-chrome-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="../assets/favicons/android-chrome-512x512.png">
+    <link rel="manifest" href="../assets/favicons/site.webmanifest">
+    <meta name="theme-color" content="#000000">
+
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="../assets/phosphor/phosphor.css">
+</head>
+<body>
+    <div id="app">
+        <div class="counter">
+            <div id="counter-path"></div>
+            <span id="current-item">1</span> / <span id="total-items">0</span>
+        </div>
+        <div class="hierarchy-depth-1" id="hierarchy-background"></div>
+        <div class="arc-container" id="arc-container"></div>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/demo-backend.js"></script>
+    <script src="../js/arc-utils.js"></script>
+    <script src="../js/emulator-bridge.js"></script>
+    <script src="script-v2.js"></script>
+    <script>
+        // The B&O Radio favourites live on the speaker itself, so this is
+        // one flat list — there is nothing to drill into, and GO on a row
+        // just starts the station.
+        const BEORADIO_URL = (typeof AppConfig !== 'undefined' && AppConfig.beoradioServiceUrl)
+            ? AppConfig.beoradioServiceUrl
+            : 'http://localhost:8786';
+
+        async function fetchStations() {
+            const resp = await fetch(`${BEORADIO_URL}/browse`);
+            if (!resp.ok) throw new Error(`Browse failed: ${resp.status}`);
+            return resp.json();
+        }
+
+        function mapStation(item) {
+            const mapped = {
+                id: item.id || item.name,
+                name: item.name,
+                subtitle: item.subtitle || '',
+                _brUri: item.uri || '',
+                _brImage: item.image || '',
+            };
+            // Station logo where the speaker has one. `cover` must be set for
+            // the arc list to render the image slot at all; a station without
+            // art falls back to the radio icon rather than an empty square.
+            if (item.cover && item.image) {
+                mapped.cover = true;
+                mapped.image = item.image;
+            } else {
+                mapped.icon = 'radio';
+                mapped.color = '#E17055';
+            }
+            return mapped;
+        }
+
+        async function sendBeoradioCommand(command, params = {}) {
+            try {
+                const resp = await fetch(`${BEORADIO_URL}/command`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ command, ...params }),
+                });
+                return await resp.json();
+            } catch (e) {
+                console.error(`[BEORADIO] ${command} failed:`, e.message);
+                return null;
+            }
+        }
+
+        function playStation(item) {
+            // Pass the logo and description we already have: the PLAYING view
+            // can then show them instantly, instead of sitting blank until
+            // the speaker's first now-playing notification arrives.
+            return sendBeoradioCommand('play_item', {
+                uri: item._brUri,
+                name: item.name,
+                image: item._brImage || '',
+                subtitle: item.subtitle || '',
+            });
+        }
+
+        /** Hold-GO menu. A live stream has no queue, so Play is the only
+            real action besides backing out. */
+        function contextMenuBuilder(item) {
+            if (!item || !item._brUri) return null;
+            return [
+                { id: 'cancel', name: 'Cancel', icon: 'x-circle',
+                  color: '#B2BEC3', run: () => {} },
+                { id: 'play', name: 'Play now', icon: 'play', color: '#00B894',
+                  run: () => playStation(item) },
+            ];
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const arcList = new ArcList({
+                rootLoader: async () => {
+                    const data = await fetchStations();
+                    return (data.items || []).map(mapStation);
+                },
+                // Flat: nothing is a container, so there is no childrenLoader.
+                levels: [{ isContainer: () => false }],
+                storagePrefix: 'beoradio_arclist',
+                context: 'beoradio',
+                webhookUrl: typeof AppConfig !== 'undefined' ? AppConfig.webhookUrl : null,
+                contextMenuBuilder,
+                onGo: async (item) => {
+                    if (item._brUri) await playStation(item);
+                },
+            });
+            window.arcListInstance = arcList;
+        });
+    </script>
+</body>
+</html>

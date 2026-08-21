@@ -80,8 +80,6 @@ window.SourcePresets.beotone = {
     },
 };
 
-// Arm the hold-GO context menu on the browse route.
-window.ContextMenuRoutes = window.ContextMenuRoutes || [];
-if (!window.ContextMenuRoutes.includes('menu/beotone')) {
-    window.ContextMenuRoutes.push('menu/beotone');
-}
+// Arm the hold-GO context menu on the browse route. The Set is created by
+// hardware-input.js, which is the code that reads it.
+window.ContextMenuRoutes?.add('menu/beotone');
