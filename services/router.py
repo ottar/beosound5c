@@ -39,7 +39,6 @@ from lib.endpoints import (
     INPUT_WEBHOOK,
     MIXER_ML_STANDBY,
     PLAYER_ANNOUNCE,
-    PLAYER_JOIN,
     PLAYER_PORT,
     PLAYER_PORTS,
     player_port_for,
@@ -697,11 +696,13 @@ class EventRouter:
             default_player = join_cfg.get("default_player") if join_cfg else None
             if default_player:
                 try:
-                    # Deliberately the default player, not _player_base():
-                    # speaker grouping is a Music Assistant feature and
-                    # Beotone's player serves no /player/join at all.
+                    # Deliberately beoplay's own /player/join, not the
+                    # active source's: speaker grouping is NetworkLink
+                    # topology, not a source feature, and beoplay is the
+                    # only player that reaches it regardless of which
+                    # backend (Music Assistant, Beotone, ...) is playing.
                     async with self._session.post(
-                        PLAYER_JOIN,
+                        player_url_for(BEOPLAY_PLAYER_PORT, "/player/join"),
                         json={"name": default_player},
                         timeout=aiohttp.ClientTimeout(total=5.0),
                     ) as resp:
@@ -773,10 +774,6 @@ class EventRouter:
         if source_id == "beotone":
             return bool(cfg("beotone", "host", default="")
                         or cfg("beotone", "speaker_ip", default=""))
-        if source_id == "music_assistant":
-            # The MA player is the default one; its connection details live
-            # in secrets.env rather than config.json.
-            return True
         if source_id == "beoplay":
             return bool(cfg("beoplay", "speakers", default=None))
         return False

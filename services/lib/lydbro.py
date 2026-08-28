@@ -13,13 +13,13 @@ import aiohttp
 
 from .config import cfg
 from .endpoints import (
-    PLAYER_JOIN,
+    BEOPLAY_PLAYER_PORT,
     PLAYER_NEXT,
     PLAYER_PREV,
     PLAYER_TOGGLE,
-    PLAYER_UNJOIN,
     RADIO_COMMAND,
     SPOTIFY_COMMAND,
+    player_url_for,
 )
 
 logger = logging.getLogger("beo-router")
@@ -204,16 +204,19 @@ class LydbroHandler:
                 logger.warning("Lydbro radio play failed: %s", e)
             return
 
-        # Join/Unjoin
+        # Join/Unjoin — beoplay's own /player/join, not the default
+        # player's: speaker grouping is NetworkLink topology, and beoplay
+        # is the only player that reaches it regardless of which backend
+        # is playing.
         if source == "join":
             try:
                 if event == "UNJOIN":
                     await r._session.post(
-                        PLAYER_UNJOIN,
+                        player_url_for(BEOPLAY_PLAYER_PORT, "/player/unjoin"),
                         timeout=aiohttp.ClientTimeout(total=5))
                 else:
                     await r._session.post(
-                        PLAYER_JOIN,
+                        player_url_for(BEOPLAY_PLAYER_PORT, "/player/join"),
                         json={"name": event},
                         timeout=aiohttp.ClientTimeout(total=5))
             except Exception as e:

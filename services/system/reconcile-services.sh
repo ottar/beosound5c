@@ -6,6 +6,8 @@
 #     Beotone player whenever BEOTONE is in the menu (it has its own port)
 #   - disables + stops the other player implementations
 #   - enables + starts optional sources listed in the menu, disables others
+#   - MUSIC's value (music_assistant vs beotone) separately picks which
+#     library source backend runs — same menu key, two possible services
 #   - try-restarts running beo-* services so they pick up the new config
 #
 # Called by:
@@ -109,6 +111,25 @@ for entry in "${OPTIONAL_SOURCES[@]}"; do
         systemctl stop    "$service" 2>/dev/null || true
     fi
 done
+
+# --- MUSIC menu entry picks its own library backend -----------------------
+# Unlike the sources above, MUSIC's *value* (not just its presence) decides
+# which backend browses it: "music_assistant" or "beotone". Beotone also has
+# its own standalone BEOTONE entry above for running it as a separate menu
+# item alongside MUSIC, so only turn it *on* here, never off — the BEOTONE
+# entry above already owns the "nothing wants it" case.
+MUSIC_VALUE=$(python3 -c "import json;print(json.load(open('$CONFIG_FILE')).get('menu',{}).get('MUSIC',''))" 2>/dev/null || echo "")
+if [ "$MUSIC_VALUE" = "music_assistant" ]; then
+    systemctl enable beo-source-music-assistant.service 2>/dev/null || true
+    systemctl start  beo-source-music-assistant.service
+else
+    systemctl disable beo-source-music-assistant.service 2>/dev/null || true
+    systemctl stop    beo-source-music-assistant.service 2>/dev/null || true
+fi
+if [ "$MUSIC_VALUE" = "beotone" ]; then
+    systemctl enable beo-source-beotone.service 2>/dev/null || true
+    systemctl start  beo-source-beotone.service
+fi
 
 # --- Restart running beo-* services so they pick up the new config -------
 # The kiosk (either browser) reconnects automatically — skip it. beo-ui-wpe

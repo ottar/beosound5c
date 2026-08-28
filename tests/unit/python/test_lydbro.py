@@ -307,12 +307,17 @@ class TestPresets:
 
 
 class TestJoinUnjoin:
+    """Join/unjoin target beoplay's own /player/join, not the default
+    player's — grouping is NetworkLink topology (beoplay owns it
+    regardless of player.type), and Beotone's player implements no
+    /player/join at all."""
+
     def test_join_posts_name(self, handler):
         _run(handler.handle_event({
             "event": "kitchen", "mode": "MUSIC", "source": "join"
         }))
         call = handler.router._session.post.call_args_list[-1]
-        assert call.args[0].endswith("/player/join")
+        assert call.args[0] == "http://localhost:8785/player/join"
         assert call.kwargs["json"] == {"name": "kitchen"}
 
     def test_unjoin_posts_to_unjoin_endpoint(self, handler):
@@ -320,6 +325,6 @@ class TestJoinUnjoin:
             "event": "UNJOIN", "mode": "MUSIC", "source": "join"
         }))
         call = handler.router._session.post.call_args_list[-1]
-        assert call.args[0].endswith("/player/unjoin")
+        assert call.args[0] == "http://localhost:8785/player/unjoin"
         # UNJOIN carries no body
         assert "json" not in call.kwargs or call.kwargs.get("json") is None

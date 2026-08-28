@@ -97,7 +97,10 @@ SERVICE_DESC["beo-ui.service"]="Chromium UI Kiosk"
 SERVICE_DESC["beo-ui-wpe.service"]="WPE WebKit UI Kiosk (X-free)"
 
 # Optional sources: menu_key|service|emoji|label
-# Used by install-services.sh to start/skip based on config.json menu
+# Used by install-services.sh to start/skip based on config.json menu.
+# MUSIC is deliberately absent here — its menu *value* picks between
+# Music Assistant and Beotone, so a plain "is the key present" check can't
+# tell them apart; reconcile-services.sh handles it explicitly instead.
 OPTIONAL_SOURCES=(
     "CD|beo-source-cd.service|💿|CD source"
     "SPOTIFY|beo-source-spotify.service|🎵|Spotify source"
@@ -107,7 +110,6 @@ OPTIONAL_SOURCES=(
     "USB|beo-source-usb.service|💾|USB source"
     "NEWS|beo-source-news.service|📰|News source"
     "RADIO|beo-source-beoradio.service|📻|B&O Radio (speaker favourites)"
-    "MUSIC|beo-source-music-assistant.service|🎶|Music Assistant source"
     "BEOTONE|beo-source-beotone.service|🎼|Beotone library source"
     "LYS|beo-homeassistant.service|💡|Home Assistant bridge"
 )

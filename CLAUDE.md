@@ -4,43 +4,49 @@ Custom firmware/UI turning a Raspberry Pi into the brain of a Bang & Olufsen
 BeoSound 5: the physical wheel, laser pointer and GO/‹/› buttons drive a
 kiosk web UI plus a set of Python microservices.
 
-## Project focus — Music Assistant only
+## Project focus — Beotone only
 
-**We only care about Music Assistant as the audio source, and about adapting
-the UI to it.** Do NOT invest effort in Sonos, Spotify, Apple Music, TIDAL,
-Plex, BlueSound or any other source/player integration — code for those may
-still exist in the tree, but it is not a target. When making changes, optimise
-for the `music_assistant` player + source and the BeoSound 5 look/feel; don't
-add features, tests, or polish for the other backends, and don't let them
-constrain MA-focused designs. The live device runs `player.type=music_assistant`
-with the `music_assistant` volume adapter.
+**We only care about Beotone as the audio source, and about adapting the UI
+to it.** Music Assistant now runs behind the Beotone backend rather than
+being talked to directly, so its own catalog and playback come from Beotone
+too. Do NOT invest effort in Sonos, Spotify, Apple Music, TIDAL, Plex,
+BlueSound or any other source/player integration — code for those may still
+exist in the tree, but it is not a target. When making changes, optimise for
+the `beotone` player + source and the BeoSound 5 look/feel; don't add
+features, tests, or polish for the other backends, and don't let them
+constrain Beotone-focused designs. The live device runs `player.type=beotone`
+with the `beotone` volume adapter.
 
 **Exception — the `beoplay` speaker service.** `players/beoplay.py`
 (beo-player-beoplay, **:8785**) talks to the speakers themselves over
 NetworkLink via pybeoplay, rather than to a streaming backend. It is a
-deliberate second first-class integration and owns two things MA models badly:
+deliberate second first-class integration and owns two things Beotone (like
+MA before it) models badly:
 
 - **B&O radio** — the speaker's own source, not library media. Browsed by
   `sources/beoradio/` (beo-source-beoradio, :8786, menu key `RADIO`) as one
   flat favourites list read off the speaker; GO plays via
   `beoplay://netradio/<station>`.
 - **Speaker grouping (the GO menu)** — the speaker's own NetworkLink
-  *experience*, so it is backend-neutral: a group formed by MA or the Beo app
-  reads back identically. `borrow_source()` joins, `leave_experience()`
-  unjoins. Its topology endpoints (`/player/network`, `select_target`, `join`,
-  `unjoin`) deliberately mirror the MA player's contract, so
-  `js/speaker-overlay.js` speaks to either unchanged (`GROUPING_PLAYERS`).
+  *experience*, so it is backend-neutral: a group formed by Beotone, Music
+  Assistant or the Beo app reads back identically. `borrow_source()` joins,
+  `leave_experience()` unjoins. Its topology endpoints (`/player/network`,
+  `select_target`, `join`, `unjoin`) are the canonical join implementation —
+  `router.py`'s BLUE→JOIN and `lib/lydbro.py`'s join/unjoin both target
+  beoplay directly rather than the active player's own port, since grouping
+  is speaker topology, not a source feature. `js/speaker-overlay.js` speaks
+  to either backend unchanged (`GROUPING_PLAYERS`).
 
 Speakers are listed in `beoplay.speakers` (IPs) and keyed internally by B&O
 **serial number** — which is also MA's player id for the same speaker (Stage =
 33092911 on both sides), so the two systems refer to one speaker without name
 matching.
 
-**Beotone is disconnected but present.** `players/beotone_player.py` (:8784) and
-`sources/beotone/` (:8783) still build, test and run, but `BEOTONE` is out of
-the menu so reconcile leaves both units stopped. Keep the code working; don't
-extend it. B&O radio moved to beoplay because Beotone had no way to clear its
-queue on handoff and always played to one config-pinned speaker.
+**Music Assistant is disconnected but present.** `players/music_assistant_player.py`
+(:8766) and `sources/music_assistant/` (:8780) still build, test and run, but
+`MUSIC` no longer points at `music_assistant` so reconcile leaves both units
+stopped. Keep the code working; don't extend it. `lib/ma_client.py` remains
+the MA websocket client, used only by those two dormant units.
 
 **MUSIC and RADIO run side by side.** beoplay is a non-exclusive player: it
 binds its own port so it runs *alongside* whatever `player.type` names
@@ -65,26 +71,27 @@ the code is wrong.
 ## Layout
 
 - `services/` — Python microservices, one per unit (`beo-*.service`), each on a
-  fixed port. Key ones for MA:
-  - `players/music_assistant_player.py` (beo-player-music-assistant, :8766) —
-    playback, speaker grouping, target selection, group-aware volume.
+  fixed port. Key ones for Beotone:
+  - `sources/beotone/service.py` (beo-source-beotone, :8783) +
+    `players/beotone_player.py` (beo-player-beotone, :8784) — library browse
+    and playback, talking to the external Beotone backend over its own
+    REST+WS API (`lib/beotone_client.py`), not to Music Assistant directly.
   - `players/beoplay.py` (beo-player-beoplay, :8785) — the speakers over
     NetworkLink (pybeoplay): B&O radio playback plus the GO-menu grouping.
-    Runs alongside the MA player. `sources/beoradio/service.py`
+    Runs alongside the Beotone player. `sources/beoradio/service.py`
     (beo-source-beoradio, :8786) browses its favourites.
-  - `sources/beotone/service.py` (:8783) + `players/beotone_player.py` (:8784)
-    — the Beotone backend, **disconnected** (see above) but kept working.
-  - `sources/music_assistant/service.py` (beo-source-music-assistant, :8780) —
-    library + Discover browse.
+  - `players/music_assistant_player.py` (:8766) +
+    `sources/music_assistant/service.py` (:8780) — Music Assistant,
+    **disconnected** (see above) but kept working.
   - `router.py` (beo-router, :8770) — event routing, volume adapter, menu.
   - `input.py` (beo-input, :8765) — HID wheel/laser/buttons → WebSocket.
-  - `lib/ma_client.py` — shared MA websocket client.
+  - `lib/ma_client.py` — MA websocket client, used only by the dormant units.
 - `web/` — kiosk UI (served by beo-http on **port 80**). `js/` shared, `softarc/`
   arc-list views (`script-v2.js` is the ArcList), `sources/<id>/view.js` per
   source. `js/speaker-overlay.js` = the double-GO speaker overlay.
 - `config/default.json` — repo template. Live config is
   `/etc/beosound5c/config.json`; secrets in `/etc/beosound5c/secrets.env`
-  (root-only; MASS_TOKEN/MASS_WS_URL for MA).
+  (root-only; e.g. MASS_TOKEN/MASS_WS_URL for the dormant MA integration).
 - `tests/unit/python/` — pytest. Run `python3 -m pytest tests/unit/python -q`.
 
 ## Working on the device
@@ -95,8 +102,7 @@ immediately. To apply:
 
 - Frontend (web/): `sudo systemctl restart beo-ui` (kiosk reloads).
 - A service (services/): `sudo systemctl restart beo-<name>` — e.g.
-  `beo-router`, `beo-player-music-assistant`, `beo-source-music-assistant`,
-  `beo-input`.
+  `beo-router`, `beo-player-beotone`, `beo-source-beotone`, `beo-input`.
 - Config/player-type change: also run
   `sudo bash services/system/reconcile-services.sh` (swaps active player unit).
 

@@ -683,3 +683,70 @@ class TestSourceButtonMapping:
         buttons = self._parse({"RADIO": "beoradio"},
                               {"beoradio": {"source": ["  N.Radio "]}})
         assert buttons == {"n.radio": "beoradio"}
+
+
+class TestBlueJoinTargetsBeoplay:
+    """BLUE->JOIN used to post to the *default* player's own /player/join —
+    fine while Music Assistant was the default (it implements its own MA-
+    native join), but Beotone's player has no /player/join handler at all.
+    Grouping is NetworkLink topology, not a source feature, so it should
+    always go to beoplay's canonical join regardless of player.type."""
+
+    @staticmethod
+    def _router_with_join_target(name):
+        import router as router_mod
+        router = make_router()
+        router._session = MagicMock()
+        router.registry._active_id = None
+
+        resp = MagicMock()
+        resp.status = 200
+        resp.__aenter__ = AsyncMock(return_value=resp)
+        resp.__aexit__ = AsyncMock(return_value=False)
+        router._session.post = MagicMock(return_value=resp)
+
+        cfg_patch = patch.object(
+            router_mod, "cfg",
+            side_effect=lambda *k, default=None:
+                {"default_player": name} if k == ("join",) else default)
+        return router, cfg_patch
+
+    def test_blue_posts_to_beoplay_join(self):
+        router, cfg_patch = self._router_with_join_target("Kitchen")
+        with cfg_patch:
+            asyncio.run(router.route_event({"action": "blue", "origin": "ui"}))
+        url, kwargs = router._session.post.call_args
+        assert url[0] == "http://localhost:8785/player/join"
+        assert kwargs["json"] == {"name": "Kitchen"}
+
+    def test_blue_does_not_target_the_default_player_port(self):
+        router, cfg_patch = self._router_with_join_target("Kitchen")
+        with cfg_patch:
+            asyncio.run(router.route_event({"action": "blue", "origin": "ui"}))
+        url = router._session.post.call_args[0][0]
+        assert ":8766" not in url
+
+
+class TestSourceConfiguredNoLongerPrivilegesMusicAssistant:
+    """Music Assistant used to be hardcoded as always 'configured' because
+    it was the default player and its secrets live outside config.json.
+    Now that it is dormant, nothing should assume it is live just because
+    it is Music Assistant — it should behave like any other unconfigured
+    source id."""
+
+    def test_music_assistant_is_not_configured_by_default(self):
+        router = make_router()
+        assert router._source_configured("music_assistant") is False
+
+    def test_beotone_and_beoplay_checks_are_unaffected(self):
+        import router as router_mod
+        router = make_router()
+        with patch.object(router_mod, "cfg",
+                          side_effect=lambda *k, default=None:
+                              "10.0.0.10" if k == ("beotone", "host") else default):
+            assert router._source_configured("beotone") is True
+            assert router._source_configured("beoplay") is False
+        with patch.object(router_mod, "cfg",
+                          side_effect=lambda *k, default=None:
+                              ["10.0.0.1"] if k == ("beoplay", "speakers") else default):
+            assert router._source_configured("beoplay") is True
