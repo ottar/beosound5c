@@ -352,11 +352,19 @@ class BeoplayPlayer(PlayerBase):
         logger.info("Speaker %s = %s (%s)", serial, dev.name or "?", ip)
 
     def _restore_selection(self):
-        """Restore the user's last GO-menu pick, or fall back to the default.
+        """Restore the user's last GO-menu pick, if there is one.
 
         The stored key stays ``player_id`` so an existing state file keeps
         working; only its meaning narrowed, from "target" to "what the user
         chose".
+
+        Nothing saved means nothing was *chosen*, which is not the same as
+        choosing the default speaker: a pick wins outright in
+        :meth:`_active_serial` (rule 1), so seeding one here made that rule
+        fire on every boot and left rules 2-4 unreachable — the system
+        could never follow the room that was actually playing. The
+        configured default still applies, but as the last resort it was
+        written to be (rule 5), only once nothing is playing.
         """
         stored = self._state_store.load() or {}
         saved = stored.get("player_id")
@@ -364,10 +372,8 @@ class BeoplayPlayer(PlayerBase):
             self._selected_id = saved
             logger.info("Restored selection: %s", self._name_of(saved))
         else:
-            self._selected_id = self._default_serial()
-            if self._selected_id:
-                logger.info("No saved selection — defaulting to %s",
-                            self._name_of(self._selected_id))
+            self._selected_id = None
+            logger.info("No saved selection — following whatever plays")
 
     def _save_selection(self):
         self._state_store.save({"player_id": self._selected_id})
@@ -518,6 +524,11 @@ class BeoplayPlayer(PlayerBase):
         cached = self._cached_media_data or {}
         base.update({
             "speaker_ip": self.ip,
+            # The room the wheel drives. The router reads this at startup so
+            # the volume overlay is labelled correctly before any speaker
+            # has said anything — a restart of the router alone must not
+            # drop the label back to the configured default.
+            "output_name": self._name_of(self._active_serial() or ""),
             "state": self._current_playback_state or "stopped",
             "volume": cached.get("volume"),
             "current_track": {
@@ -706,6 +717,17 @@ class BeoplayPlayer(PlayerBase):
         self._controlled_at[serial] = time.monotonic()
         self._save_selection()
         logger.info("Controlling: %s", self._name_of(serial))
+        # Hand the router the new room's level and name straight away. A
+        # silent speaker sends no notification, so waiting for one would
+        # leave the volume overlay labelled with the room you just left.
+        active = self._active_serial()
+        entry = self._speakers.get(active or "")
+        if entry is not None:
+            pct = self._to_percent(entry["dev"])
+            if pct is not None:
+                self._spawn(
+                    self.report_volume_to_router(pct, self._name_of(active)),
+                    name="report_volume")
         # Report what the rules actually settled on, so the UI does not have
         # to wait for the next /player/network to learn it.
         return web.json_response({"status": "ok", "target": self._active_serial()},
@@ -879,6 +901,20 @@ class BeoplayPlayer(PlayerBase):
             logger.error("No speakers answered — check beoplay.speakers")
             sys.exit(1)
         self._restore_selection()
+        # Tell the router which room owns the wheel before anything makes a
+        # sound. The selection survives a restart, so the volume overlay
+        # should come back naming it — waiting for the first notification
+        # would leave it on config's volume.output_name until someone
+        # played something, which is exactly how it came to sit on a room
+        # the wheel had not driven since boot.
+        active = self._active_serial()
+        entry = self._speakers.get(active or "")
+        if entry is not None:
+            pct = self._to_percent(entry["dev"])
+            if pct is not None:
+                self._spawn(
+                    self.report_volume_to_router(pct, self._name_of(active)),
+                    name="report_volume")
         # One stream per speaker: playback started in another room is only
         # visible on that room's own stream.
         for serial in self._speakers:
@@ -963,8 +999,9 @@ class BeoplayPlayer(PlayerBase):
             if self._is_ignored(dev):
                 pct = self._to_percent(dev)
                 if pct is not None:
-                    self._spawn(self.report_volume_to_router(pct),
-                                name="report_volume")
+                    self._spawn(
+                        self.report_volume_to_router(pct, self._name_of(active)),
+                        name="report_volume")
                 self._current_playback_state = "stopped"
                 return
 
@@ -990,11 +1027,17 @@ class BeoplayPlayer(PlayerBase):
             self._current_playback_state = state
 
             # Volume reporting (raw device level; router maps to UI via
-            # _hw_to_ui/volume.max; base method deduplicates)
+            # _hw_to_ui/volume.max; base method deduplicates).  The room is
+            # named so the volume overlay labels the speaker the wheel
+            # actually drives: with B&O speakers configured the wheel always
+            # goes through this player, so nobody else is left to tell the
+            # router which room that is, and it would otherwise sit on the
+            # configured default for ever.
             pct = self._to_percent(dev)
             if pct is not None:
-                self._spawn(self.report_volume_to_router(pct),
-                            name="report_volume")
+                self._spawn(
+                    self.report_volume_to_router(pct, self._name_of(active)),
+                    name="report_volume")
 
             # Track change detection
             title = dev.media_track or ""

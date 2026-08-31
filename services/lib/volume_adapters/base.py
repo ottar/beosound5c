@@ -90,6 +90,16 @@ class VolumeAdapter(ABC):
         Returns None if no cached value is available."""
         return None
 
+    async def get_output_name(self) -> str | None:
+        """What the wheel is driving, for the volume overlay's label.
+
+        ``None`` means "no opinion" — the router keeps whatever
+        volume.output_name configured. Only adapters that follow a moving
+        target (the speaker service, whose room the user picks in the GO
+        menu) have something better to say.
+        """
+        return None
+
     # -- Optional: override in adapters that support power control --
 
     async def power_on(self) -> None:

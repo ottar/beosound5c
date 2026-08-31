@@ -544,6 +544,48 @@ def test_the_only_room_playing_wins_when_nothing_is_picked():
     assert p._active_serial() == "bokhylle"
 
 
+def test_no_saved_pick_leaves_the_selection_unset(mock_config):
+    """Seeding the configured default here is what silently broke the wheel
+    twice: a pick wins rule 1 outright, so writing one on every boot left
+    rules 2-4 unreachable and the system could never follow the room that
+    was actually playing."""
+    mock_config({"beoplay": {"speakers": ["10.0.0.1", "10.0.0.2"],
+                             "default_speaker": "10.0.0.1"}})
+    p = _with_speakers(stage=_Spk(), kaffi=_Spk())
+    p._state_store = _MemStore()
+    p._restore_selection()
+    assert p._selected_id is None
+
+
+def test_a_deliberate_pick_still_survives_restart():
+    """The other half of the rule: a real GO-menu choice is remembered."""
+    p = _with_speakers(stage=_Spk(), kaffi=_Spk())
+    p._state_store = _MemStore()
+    p._state_store.data = {"player_id": "kaffi"}
+    p._restore_selection()
+    assert p._selected_id == "kaffi"
+
+
+def test_a_pick_for_a_speaker_that_is_gone_is_not_restored():
+    p = _with_speakers(stage=_Spk(), kaffi=_Spk())
+    p._state_store = _MemStore()
+    p._state_store.data = {"player_id": "sold-last-year"}
+    p._restore_selection()
+    assert p._selected_id is None
+
+
+def test_after_a_restart_with_no_pick_the_playing_room_takes_the_wheel(mock_config):
+    """The live regression: B&O radio started on the speaker itself, with
+    nothing ever chosen in the GO menu. Volume and controls have to land on
+    the room making sound, not on the configured default."""
+    mock_config({"beoplay": {"speakers": ["10.0.0.1", "10.0.0.2"],
+                             "default_speaker": "10.0.0.1"}})
+    p = _with_speakers(stage=_Spk(), kaffi=_Spk("play"))
+    p._state_store = _MemStore()
+    p._restore_selection()
+    assert p._active_serial() == "kaffi"
+
+
 def test_group_credits_the_master_not_a_follower():
     """Rule 2: members of one experience share the master's primary_jid and
     report the same music, so a follower must not claim it."""
@@ -853,3 +895,82 @@ def test_one_unreachable_member_does_not_sink_the_others():
 
     _run(p._apply_volume(stage, 30.0))          # must not raise
     assert bokhylle.async_set_volume.await_count == 1
+
+
+# ── Naming the room the wheel drives ──
+#
+# With B&O speakers configured the router always routes the wheel through
+# this player, and it ignores the MA player's volume reports as coming
+# from a bystander. That leaves this player as the only thing that can
+# tell the router WHICH room the wheel is on — and when it reported a
+# bare number, the volume overlay sat on config's volume.output_name for
+# ever, labelling a room the wheel had not driven since boot.
+
+
+def test_volume_report_names_the_mirrored_room():
+    """The speaker's own notifications carry the room name, so the volume
+    overlay follows the mirrored room instead of the configured default."""
+    stage, kaffi = _Spk(), _Spk()
+    kaffi.volume = 0.42
+    p = _with_speakers(stage=stage, kaffi=kaffi)
+    p._selected_id = "kaffi"
+    p.report_volume_to_router = AsyncMock()
+    spawned = []
+    p._spawn = lambda coro, name=None: spawned.append(coro)
+
+    async def run():
+        await p._process_device_state("kaffi")
+        for coro in spawned:
+            await coro
+
+    _run(run())
+    p.report_volume_to_router.assert_awaited_once_with(42, "Kaffi")
+
+
+def test_a_bystander_room_reports_nothing():
+    """Only the mirrored room publishes — otherwise the rooms fight over
+    the overlay's label as well as over the screen."""
+    stage, kaffi = _Spk(), _Spk()
+    p = _with_speakers(stage=stage, kaffi=kaffi)
+    p._selected_id = "kaffi"
+    p.report_volume_to_router = AsyncMock()
+    p._spawn = lambda coro, name=None: coro.close()
+
+    _run(p._process_device_state("stage"))
+    p.report_volume_to_router.assert_not_awaited()
+
+
+def test_selecting_a_room_relabels_the_overlay_at_once():
+    """A silent speaker sends no notification, so picking it in the GO
+    menu has to push the label itself — or the overlay keeps naming the
+    room you just left until something happens to make a sound."""
+    stage, kaffi = _Spk(), _Spk()
+    kaffi.volume = 0.31
+    p = _with_speakers(stage=stage, kaffi=kaffi)
+    p._selected_id = "stage"
+    p._state_store = MagicMock()
+    p.report_volume_to_router = AsyncMock()
+    spawned = []
+    p._spawn = lambda coro, name=None: spawned.append(coro)
+
+    class _Req:
+        async def json(self):
+            return {"id": "kaffi"}
+
+    async def run():
+        await p._handle_select_target(_Req())
+        for coro in spawned:
+            await coro
+
+    _run(run())
+    p.report_volume_to_router.assert_awaited_once_with(31, "Kaffi")
+
+
+def test_status_names_the_room_for_the_routers_startup_read():
+    """The router pulls this on its own restart. The player only ever
+    volunteers the name alongside a volume report, and a silent speaker
+    sends none — so without it in the status a router restart would drop
+    the overlay back to config's volume.output_name."""
+    p = _with_speakers(stage=_Spk(), kaffi=_Spk())
+    p._selected_id = "kaffi"
+    assert _run(p.get_status())["output_name"] == "Kaffi"

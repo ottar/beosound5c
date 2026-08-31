@@ -63,5 +63,25 @@ class BeoplayServiceVolume(VolumeAdapter):
             logger.warning("Could not read BeoPlay volume: %s", e)
             return None
 
+    async def get_output_name(self) -> str | None:
+        """The room the player service is mirroring.
+
+        Read once at router startup: the player only volunteers the name
+        with a volume report, and a silent speaker sends none — so without
+        this a router restart would leave the overlay on the configured
+        default until something played.
+        """
+        try:
+            async with self._session.get(
+                f"{self._base}/player/status",
+                timeout=aiohttp.ClientTimeout(total=3.0),
+            ) as resp:
+                if resp.status != 200:
+                    return None
+                return (await resp.json()).get("output_name") or None
+        except Exception as e:
+            logger.debug("Could not read BeoPlay output name: %s", e)
+            return None
+
     async def is_on(self) -> bool:
         return True  # B&O speakers power-manage themselves

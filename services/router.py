@@ -199,14 +199,6 @@ class EventRouter:
 
         self._volume = create_volume_adapter(self._session)
         default_vol = int(cfg("volume", "default", default=30))
-        # Adapter returns the hardware value (0..max_volume). Convert to
-        # 0–100 UI scale for self.volume.
-        initial_vol_hw = await self._volume.get_volume()
-        if initial_vol_hw is not None and initial_vol_hw > 0:
-            self.volume = self._hw_to_ui(initial_vol_hw)
-        else:
-            logger.info("Volume read as %s — using default %d", initial_vol_hw, default_vol)
-            self.volume = default_vol
 
         adapter_type = infer_volume_type()
         player_type = str(cfg("player", "type", default="")).lower()
@@ -251,6 +243,22 @@ class EventRouter:
                 except Exception as e:
                     logger.warning("Could not build %s volume adapter: %s",
                                    extra, e)
+
+        # Read the starting level from the adapter the wheel will actually
+        # drive, which is not necessarily the one volume.type names: with
+        # B&O speakers configured that is the speaker service, and asking
+        # the configured backend instead put its own idea of the volume on
+        # the arc while the wheel moved the speaker — two different numbers
+        # for the same knob. Adapter returns the hardware value
+        # (0..max_volume); convert to the 0-100 UI scale for self.volume.
+        initial_adapter = self._active_volume_adapter() or self._volume
+        initial_vol_hw = await initial_adapter.get_volume()
+        if initial_vol_hw is not None and initial_vol_hw > 0:
+            self.volume = self._hw_to_ui(initial_vol_hw)
+        else:
+            logger.info("Volume read as %s — using default %d",
+                        initial_vol_hw, default_vol)
+            self.volume = default_vol
 
         from lib.music_video import MusicVideoClient
         self._music_video_client = MusicVideoClient()
