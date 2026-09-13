@@ -238,7 +238,7 @@
         },
         "speaker_ip": {
           "type": "string",
-          "description": "B&O speaker Beotone should play to. Set as Beotone's active speaker at player startup; without it every transport call returns 503 'No active speaker'."
+          "description": "Fallback speaker for Beotone to play to. New playback normally lands in the room picked in the GO menu; this is used only when that pick cannot be read (speaker service down). Without either, transport returns 503 'No active speaker'."
         },
         "hide_tidal": {
           "type": "boolean",

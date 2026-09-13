@@ -38,9 +38,25 @@ MA before it) models badly:
   to either backend unchanged (`GROUPING_PLAYERS`).
 
 Speakers are listed in `beoplay.speakers` (IPs) and keyed internally by B&O
-**serial number** — which is also MA's player id for the same speaker (Stage =
-33092911 on both sides), so the two systems refer to one speaker without name
-matching.
+**serial number** — which is also MA's and Beotone's id for the same speaker
+(Stage = 33092911 everywhere), so the systems refer to one speaker without
+name matching. That shared key is how `beotone_player._picked_room_ip()`
+turns the GO-menu pick into a speaker Beotone can play to.
+
+**The room the wheel drives owns volume, power and transport.** It is the
+GO-menu pick when there is one, otherwise derived from what is playing
+(`beoplay._active_serial()`). Three rules hold this together — don't undo
+them without reading `docs/onsket-oppforsel.md`:
+- *Nothing saved means nothing picked.* Seeding `_selected_id` with the
+  configured default makes a pick win rule 1 on every boot and leaves the
+  derivation unreachable, so the box can never follow the room playing.
+- *A source in `beoplay.ignore_sources` is not ours to stop or power off.*
+  A Stage on HDMI reports itself stopped (deliberately — a film must not
+  hold our screen on), so auto-standby would otherwise aim stop+standby at
+  somebody's television. `_busy_with_ignored_source()` asks the speaker
+  rather than the cache, and takes the answer to use when it cannot ask.
+- *New playback lands in the picked room*, resolved per play, not pinned at
+  startup. `beotone.speaker_ip` is only the fallback.
 
 **Music Assistant is disconnected but present.** `players/music_assistant_player.py`
 (:8766) and `sources/music_assistant/` (:8780) still build, test and run, but

@@ -8,6 +8,11 @@ Skrevet ned 19.–20. august 2026, etter en runde med feilsøking av
 høyttalerstyring, radio og lys. Punktene som står som «åpne valg» er ikke
 avgjort ennå.
 
+Oppdatert 13. september 2026: Beotone har overtatt som kilde (Music
+Assistant ligger nå *bak* Beotone), og det som er avgjort siden er samlet
+i «Avgjort siden» nederst. Selve holdningene over er uendret — bare navnet
+på kilden er byttet der den er nevnt.
+
 ---
 
 ## Grunnholdning
@@ -21,8 +26,9 @@ tjeneste restartes, høyttalerens gjør det ikke.
 skal det vinne over det systemet ville gjettet seg fram til. Utledning er
 for tilfellene der ingen har valgt noe.
 
-**Music Assistant er musikkilden, ikke systemet.** MA eier sitt bibliotek
-og sin kø. Den eier ikke høyttalerne.
+**Kilden er musikkilden, ikke systemet.** Beotone eier sitt bibliotek og
+sin kø — og Music Assistant, som nå ligger bak Beotone, eier sitt. Ingen
+av dem eier høyttalerne.
 
 ---
 
@@ -32,7 +38,7 @@ og sin kø. Den eier ikke høyttalerne.
 
 Volum er en egenskap ved høyttaleren, ikke ved det som streamer til den.
 Hjulet skal derfor alltid gå på NetworkLink via pybeoplay, uansett hvilken
-kilde som spiller — også når Music Assistant er kilden.
+kilde som spiller — også når Beotone er kilden.
 
 Å be en streaming-backend om å videreformidle en kommando om maskinvare
 den ikke eier, virker helt til den ikke gjør det: det fungerte for MAs egen
@@ -77,13 +83,16 @@ Transport skal styre høyttaleren direkte, med **ett bevisst unntak**:
 | --- | --- |
 | B&O-radio spiller | Høyttaleren (:8785) |
 | Ingen av våre kilder er aktive — vekkerklokke, Beo-appen, DLNA-push | Høyttaleren (:8785) |
-| Music Assistant spiller | MA (:8766) |
+| Beotone spiller | Beotone (:8784) |
 
 Unntaket er målt, ikke antatt. Et hopp over NetworkLink *virker* — testet
 19.08.2026: `async_forward()` → høyttaleren avslutter strømmen → MAs egen
 provider oppdager det og rykker køen. Men det tok **5,4 sekunder** fra
-kommando til nytt spor, mot ~0,2 sekunder når ‹ › går rett til MA, som
-eier køen. Derfor beholder MA sin egen transport.
+kommando til nytt spor, mot ~0,2 sekunder når ‹ › går rett til kilden, som
+eier køen. Derfor beholder kilden sin egen transport.
+
+Målingen ble gjort mot Music Assistant. Begrunnelsen er den samme for
+Beotone — den eier også sin egen kø — men den er ikke målt på nytt.
 
 Sideeffekten av at returveien finnes er verdt å ha med: hopper noen på
 selve høyttaleren eller med Beo-fjernkontrollen, henger MA seg på av seg
@@ -92,7 +101,7 @@ selv.
 ### Ingen skal kunne erklære en annens avspilling for «overtatt»
 
 Flere spillere ser de samme høyttalerne — Stage er både en beoplay-høyttaler
-og en MA-spiller. Bare spilleren som faktisk driver den aktive kilden kan
+og en spiller for kilden. Bare spilleren som faktisk driver den aktive kilden kan
 melde at kilden er overtatt utenfra. En tilskuer som ser høyttaleren lyse
 opp, skal ikke få lov til å rive vekk kilden vi selv startet to sekunder
 tidligere.
@@ -157,16 +166,56 @@ kelvin, ingen pære.
 
 ---
 
+## Avgjort siden (13.09.2026)
+
+Alt dette fulgte av samme feil: noe ble husket som skulle vært lest av
+høyttaleren — altså «høyttaleren er fasit», brutt fire steder.
+
+**Strøm følger rommet, som volum.** Standby gikk til en IP i config, og
+var feil i det øyeblikket du hørte på et annet rom. Den går nå til rommet
+hjulet driver.
+
+**Ingenting tar strømmen fra en høyttaler som er i bruk.** En Stage som
+spiller TV melder seg selv som stoppet — det er nettopp det
+`ignore_sources` er til for, og det er meningen at en film ikke skal holde
+*vår* skjerm tent. Men auto-standby leste det som «ingenting spiller» og
+sendte både stopp og standby til høyttaleren. Å slukke vår egen skjerm er
+den tiltenkte halvdelen; å kommandere høyttaleren er det ikke. Spørsmålet
+stilles til høyttaleren, ikke til vår hukommelse, for den kan være tom.
+Strøm holder igjen når høyttaleren ikke kan spørres; stopp går likevel, så
+et nettverksblaff ikke setter AV-knappen ut av spill.
+
+**Stasjonen slippes når høyttaleren bytter kilde.** Stasjonen vi startet
+ble husket for alltid, så alt som siden spilte på den høyttaleren ble
+kledd som radio: AirPlay viste artisten på tittellinja, med den gamle
+stasjonens tekst og logo under. En kilde vi faktisk kan lese, som ikke er
+radio, rydder den bort. Tom kilde betyr «høyttaleren har ikke sagt noe
+ennå», ikke «byttet».
+
+**«Ny avspilling lander i valgt rom» håndheves nå.** Beotone ble pekt mot
+en fast IP én gang ved oppstart, så den spilte alltid der uansett hva
+GO-menyen sa. Rommet slås opp per avspilling, via serienummeret begge
+systemene kjenner høyttaleren under. Bare for avspilling som *starter* —
+å legge i kø flytter ikke musikk.
+
+**Et valg er noe du har gjort.** Uten lagret valg ble standardhøyttaleren
+skrevet inn som om den var valgt, og siden et valg slår all utledning kom
+systemet aldri til å følge rommet som faktisk spilte. Ingenting lagret
+betyr nå ingenting valgt.
+
+---
+
 ## Åpne valg
 
 Ting som er identifisert, men ikke avgjort:
 
-1. **To fortellere om samme høyttaler.** MA stempler medieoppdateringer for
-   høyttalere den ikke spiller på, og konkurrerer med beoplay om hvem som
-   sist beskrev lyden. Volum og transport er nå immune (de går på
-   høyttaleren uansett), men PLAYING-visningen kan fortsatt vise feil
-   avsender. Ryddig løsning: MA-spilleren stempler ikke medier for en
-   spiller den ikke selv har startet.
+1. **To fortellere om samme høyttaler.** Mindre akutt nå: MA er koblet fra
+   og stempler ingenting, og beoplays egen variant er rettet (den slapp
+   ikke stasjonen ved kildebytte, og meldte derfor aldri fra om at noen
+   andre hadde tatt høyttaleren). Men det ligger i formen: enhver spiller
+   som ser en høyttaler den ikke selv driver, kan beskrive lyden. Ryddig
+   løsning er fortsatt at en spiller ikke stempler medier for en spiller
+   den ikke selv har startet.
 
 2. **Alt av transport via pybeoplay likevel?** Prisen er de 5,4 sekundene
    over. Avvist for nå.
