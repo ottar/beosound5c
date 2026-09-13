@@ -237,6 +237,36 @@ class BeoplayPlayer(PlayerBase):
     def _counts_as_playing(self, dev) -> bool:
         return self._is_playing(dev) and not self._is_ignored(dev)
 
+    async def _busy_with_ignored_source(self, dev) -> bool:
+        """Is this speaker in use by something we deliberately don't follow?
+
+        Same question as :meth:`_is_ignored`, asked of the speaker itself
+        rather than of cached notification state. ``source_id`` is filled
+        by the notification stream, so a speaker that was already playing
+        the television when this service started can carry nothing at all
+        — and this is the check standing between auto-standby and
+        somebody's film, so it does not get to be wrong that way.
+
+        An unreachable speaker answers "yes": power is not taken from a
+        speaker we cannot ask about. Nothing is lost by that — a standby
+        we could not send would have failed anyway.
+        """
+        if not self._ignored:
+            return False
+        if self._is_ignored(dev):
+            return True
+        try:
+            active = await dev.async_get_active_sources()
+        except Exception as e:
+            logger.warning("Could not read active source: %s", e)
+            return True
+        src = ((active or {}).get("primaryExperience") or {}).get("source") or {}
+        source_id = str(src.get("id") or "")
+        candidates = {str(src.get("friendlyName") or "").casefold(),
+                      source_id.casefold(),
+                      source_id.split(":", 1)[0].casefold()}
+        return bool(candidates & self._ignored)
+
     @staticmethod
     def _experience_key(serial: str, dev) -> str:
         """What this speaker is part of.
@@ -561,6 +591,7 @@ class BeoplayPlayer(PlayerBase):
         app.router.add_post("/player/join", self._handle_join)
         app.router.add_post("/player/unjoin", self._handle_unjoin)
         app.router.add_post("/player/volume", self._handle_volume)
+        app.router.add_post("/player/standby", self._handle_standby)
 
     async def _handle_volume(self, request):
         """POST /player/volume {"volume": 0-100} — wheel volume, applied to
@@ -584,6 +615,55 @@ class BeoplayPlayer(PlayerBase):
                                      headers=self._cors_headers())
         except Exception as e:
             logger.warning("Volume set failed: %s", e)
+            return web.json_response({"error": str(e)}, status=500,
+                                     headers=self._cors_headers())
+
+    async def _handle_standby(self, request):
+        """POST /player/standby {"on": bool} — power the room we drive.
+
+        Power belongs with volume: both are properties of the speaker, so
+        both follow the room the wheel drives rather than a config-pinned
+        IP that goes stale the moment you listen somewhere else.
+
+        Powering *off* refuses a speaker whose current source we ignore.
+        A Beosound Stage playing the television reports itself as stopped
+        — that is exactly what ignore_sources is for — so auto-standby
+        cannot tell it is in use, and following the active room blindly
+        would cut the TV after 30 idle minutes. The wheel still reaches it
+        (it is meant to work as a TV remote); its power is not ours.
+        """
+        from aiohttp import web
+        self._stamp_command()
+        data = await self._json_body(request)
+        on = data.get("on")
+        if not isinstance(on, bool):
+            return web.json_response({"error": "missing or invalid 'on'"},
+                                     status=400, headers=self._cors_headers())
+        serial = self._active_serial()
+        entry = self._speakers.get(serial or "")
+        if entry is None:
+            return web.json_response({"error": "no target speaker"}, status=409,
+                                     headers=self._cors_headers())
+        dev = entry["dev"]
+        name = self._name_of(serial)
+        if not on and await self._busy_with_ignored_source(dev):
+            logger.info("Standby refused for %s: playing %s", name,
+                        getattr(dev, "source", None) or "an ignored source")
+            return web.json_response(
+                {"status": "skipped", "reason": "source_in_use",
+                 "speaker": name},
+                headers=self._cors_headers())
+        try:
+            if on:
+                await dev.async_turn_on()
+            else:
+                await dev.async_standby()
+            logger.info("Power %s: %s", "on" if on else "standby", name)
+            return web.json_response({"status": "ok", "speaker": name},
+                                     headers=self._cors_headers())
+        except Exception as e:
+            logger.warning("Power %s failed for %s: %s",
+                           "on" if on else "standby", name, e)
             return web.json_response({"error": str(e)}, status=500,
                                      headers=self._cors_headers())
 

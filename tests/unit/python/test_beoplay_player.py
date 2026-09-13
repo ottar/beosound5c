@@ -699,6 +699,109 @@ def test_no_ignore_list_ignores_nothing():
     assert p._is_ignored(_Spk(source="Apple TV", source_id="HDMI_A:x@y")) is False
 
 
+# ── Power follows the room the wheel drives ──
+#
+# Power is a property of the speaker, exactly like volume, so it goes to
+# the room being listened to rather than a config-pinned IP that is wrong
+# the moment you listen somewhere else.
+
+class _PwrSpk(_Spk):
+    def __init__(self, state=None, source=None, source_id=None,
+                 live_source=None, live_name=None, unreachable=False):
+        super().__init__(state=state, source=source, source_id=source_id)
+        self.async_turn_on = AsyncMock()
+        self.async_standby = AsyncMock()
+        if unreachable:
+            self.async_get_active_sources = AsyncMock(
+                side_effect=RuntimeError("no answer"))
+        else:
+            self.async_get_active_sources = AsyncMock(return_value={
+                "primaryExperience": {"source": {
+                    "id": live_source or "",
+                    "friendlyName": live_name or ""}}})
+
+
+def test_standby_powers_off_the_room_being_driven():
+    p = _with_speakers(stage=_PwrSpk(), kaffi=_PwrSpk())
+    p._selected_id = "kaffi"
+    resp = _run(p._handle_standby(_req({"on": False})))
+    assert resp.status == 200
+    p._speakers["kaffi"]["dev"].async_standby.assert_awaited_once()
+    # The room you are not listening to is not touched.
+    p._speakers["stage"]["dev"].async_standby.assert_not_awaited()
+
+
+def test_standby_refuses_a_speaker_playing_the_television():
+    """The live hazard: a Beosound Stage on HDMI reports itself stopped —
+    that is what ignore_sources is for — so auto-standby thinks nothing is
+    playing. Following the active room blindly would cut the TV."""
+    p = _with_speakers(stage=_PwrSpk(state="play", source="Apple TV",
+                                     source_id="HDMI_A:4541.1.33092911@x"))
+    p._ignored = frozenset({"hdmi_a"})
+    p._selected_id = "stage"
+    resp = _run(p._handle_standby(_req({"on": False})))
+    assert resp.status == 200
+    assert resp.text and '"skipped"' in resp.text
+    p._speakers["stage"]["dev"].async_standby.assert_not_awaited()
+
+
+def test_powering_on_is_allowed_even_on_an_ignored_source():
+    """Only taking power away is refused — waking a speaker harms nothing,
+    and the wheel is meant to work as a TV remote."""
+    p = _with_speakers(stage=_PwrSpk(source_id="HDMI_A:4541.1.33092911@x"))
+    p._ignored = frozenset({"hdmi_a"})
+    p._selected_id = "stage"
+    assert _run(p._handle_standby(_req({"on": True}))).status == 200
+    p._speakers["stage"]["dev"].async_turn_on.assert_awaited_once()
+
+
+def test_standby_refuses_when_only_the_speaker_knows_it_is_on_tv():
+    """The dangerous gap: source_id is filled by the notification stream,
+    so a speaker already on HDMI when the service started carries nothing
+    in cache. Asking the speaker itself is what closes it."""
+    p = _with_speakers(stage=_PwrSpk(
+        live_source="HDMI_A:4541.1200463.33092911@products.bang-olufsen.com",
+        live_name="Apple TV"))
+    p._ignored = frozenset({"hdmi_a"})
+    p._selected_id = "stage"
+    assert p._is_ignored(p._speakers["stage"]["dev"]) is False   # cache says nothing
+    resp = _run(p._handle_standby(_req({"on": False})))
+    assert '"skipped"' in resp.text
+    p._speakers["stage"]["dev"].async_standby.assert_not_awaited()
+
+
+def test_a_speaker_that_cannot_be_asked_keeps_its_power():
+    p = _with_speakers(stage=_PwrSpk(unreachable=True))
+    p._ignored = frozenset({"hdmi_a"})
+    p._selected_id = "stage"
+    resp = _run(p._handle_standby(_req({"on": False})))
+    assert '"skipped"' in resp.text
+    p._speakers["stage"]["dev"].async_standby.assert_not_awaited()
+
+
+def test_a_speaker_playing_our_own_music_still_powers_off():
+    """The guard must not become a blanket refusal — ordinary standby is
+    the whole point of the endpoint."""
+    p = _with_speakers(kaffi=_PwrSpk(live_source="beoradio:1234@x",
+                                     live_name="B&O Radio"))
+    p._ignored = frozenset({"hdmi_a", "tv"})
+    p._selected_id = "kaffi"
+    assert _run(p._handle_standby(_req({"on": False}))).status == 200
+    p._speakers["kaffi"]["dev"].async_standby.assert_awaited_once()
+
+
+def test_standby_rejects_a_body_without_a_boolean():
+    p = _with_speakers(stage=_PwrSpk())
+    p._selected_id = "stage"
+    assert _run(p._handle_standby(_req({}))).status == 400
+    assert _run(p._handle_standby(_req({"on": "yes"}))).status == 400
+
+
+def test_standby_with_no_speaker_is_a_conflict():
+    p = _with_speakers()
+    assert _run(p._handle_standby(_req({"on": False}))).status == 409
+
+
 # ── Volume scales against each speaker's own ceiling ──
 #
 # B&O speakers carry their own maximum — Beosound Stage 50, the CA17s 40 —

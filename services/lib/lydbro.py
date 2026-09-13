@@ -72,8 +72,9 @@ class LydbroHandler:
             if not is_playing and music_recently:
                 logger.info("Lydbro: TV mode after Music — standby")
                 r._spawn(r._player_stop(), name="lydbro_stop")
-                if r._volume:
-                    r._spawn(r._volume.power_off(), name="lydbro_power_off")
+                power = r._active_volume_adapter()
+                if power:
+                    r._spawn(power.power_off(), name="lydbro_power_off")
                 r._spawn(r._screen_off(), name="lydbro_screen_off")
             else:
                 logger.info("Lydbro: TV press ignored (playing=%s, music_recent=%s)",
@@ -154,16 +155,18 @@ class LydbroHandler:
         # Power off
         if event == "Power":
             r._spawn(r._player_stop(), name="lydbro_stop")
-            if r._volume:
-                r._spawn(r._volume.power_off(), name="lydbro_power_off")
+            power = r._active_volume_adapter()
+            if power:
+                r._spawn(power.power_off(), name="lydbro_power_off")
             r._spawn(r._screen_off(), name="lydbro_screen_off")
             return
 
         # Source selection
         if source == "music":
             r._spawn(r._wake_screen(), name="lydbro_wake")
-            if r._volume:
-                r._spawn(r._volume.power_on(), name="lydbro_power_on")
+            power = r._active_volume_adapter()
+            if power:
+                r._spawn(power.power_on(), name="lydbro_power_on")
             source_map = {"Spotify": "spotify", "Radio": "radio",
                           "TIDAL": "tidal", "CD": "cd", "USB": "usb",
                           "Plex": "plex", "Favorites": "radio"}
@@ -190,8 +193,9 @@ class LydbroHandler:
         if source in ("sub_2", "Radio") and event_id >= 0:
             station_name = event.split("/", 1)[1] if "/" in event else event
             r._spawn(r._wake_screen(), name="lydbro_wake")
-            if r._volume:
-                r._spawn(r._volume.power_on(), name="lydbro_power_on")
+            power = r._active_volume_adapter()
+            if power:
+                r._spawn(power.power_on(), name="lydbro_power_on")
             try:
                 async with r._session.post(
                     RADIO_COMMAND,
@@ -227,10 +231,11 @@ class LydbroHandler:
         """Play a Spotify URI via the spotify source service."""
         r = self.router
         r._spawn(r._wake_screen(), name="lydbro_wake")
-        if r._volume:
+        power = r._active_volume_adapter()
+        if power:
             try:
-                if not await r._volume.is_on():
-                    await r._volume.power_on()
+                if not await power.is_on():
+                    await power.power_on()
             except Exception:
                 pass
         if spotify_uri == "spotify:collection:tracks":

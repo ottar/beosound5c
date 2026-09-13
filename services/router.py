@@ -385,8 +385,9 @@ class EventRouter:
                     continue
                 logger.info("Auto-standby: idle %d min, nothing playing", int(idle_min))
                 self._spawn(self._player_stop(), name="auto_standby_stop")
-                if self._volume:
-                    self._spawn(self._volume.power_off(), name="auto_standby_power_off")
+                power = self._active_volume_adapter()
+                if power:
+                    self._spawn(power.power_off(), name="auto_standby_power_off")
                 self._spawn(self._screen_off(), name="auto_standby_screen_off")
                 self._standby_dispatched = True
             except asyncio.CancelledError:
@@ -631,8 +632,9 @@ class EventRouter:
             logger.info("-> %s: source button%s", source_id,
                         f" (mapped from {action})" if source_id != action else "")
             self._spawn(self._wake_screen(), name="wake_screen")
-            if self._volume and self._volume.is_on_cached() is False:
-                self._spawn(self._volume.power_on(), name="power_on")
+            power = self._active_volume_adapter()
+            if power and power.is_on_cached() is False:
+                self._spawn(power.power_on(), name="power_on")
             action_ts = time.monotonic()
             self._latest_action_ts = action_ts
             await self._forward_to_source(
@@ -641,17 +643,18 @@ class EventRouter:
 
         # 4. Volume
         if action in ("volup", "voldown") and is_local:
+            power = self._active_volume_adapter()
             if action == "volup" and self.volume == 0 and self._pre_mute_vol > 0:
                 logger.info("-> unmute via volup: restoring %.0f%%", self._pre_mute_vol)
-                if self._volume and self._volume.is_on_cached() is False:
-                    self._spawn(self._volume.power_on(), name="vol_power_on")
+                if power and power.is_on_cached() is False:
+                    self._spawn(power.power_on(), name="vol_power_on")
                 self._spawn(self.set_volume(self._pre_mute_vol), name="unmute")
             else:
                 delta = self._volume_step if action == "volup" else -self._volume_step
                 new_vol = max(0, min(100, self.volume + delta))
                 logger.info("-> volume: %.0f%% -> %.0f%% (%s)", self.volume, new_vol, action)
-                if action == "volup" and self._volume and self._volume.is_on_cached() is False:
-                    self._spawn(self._volume.power_on(), name="vol_power_on")
+                if action == "volup" and power and power.is_on_cached() is False:
+                    self._spawn(power.power_on(), name="vol_power_on")
                 self._spawn(self.set_volume(new_vol), name="set_volume")
             return
 
@@ -663,8 +666,9 @@ class EventRouter:
                 self._spawn(self.set_volume(0), name="mute")
             else:
                 logger.info("-> unmute: restoring volume to %.0f%%", self._pre_mute_vol)
-                if self._volume and self._volume.is_on_cached() is False:
-                    self._spawn(self._volume.power_on(), name="unmute_power_on")
+                power = self._active_volume_adapter()
+                if power and power.is_on_cached() is False:
+                    self._spawn(power.power_on(), name="unmute_power_on")
                 self._spawn(self.set_volume(self._pre_mute_vol), name="unmute")
             return
 
@@ -688,8 +692,9 @@ class EventRouter:
         if action in ("off", "alloff") and (is_local or device_type == "All"):
             logger.info("-> standby (%s)", action)
             self._spawn(self._player_stop(), name="off_stop")
-            if self._volume:
-                self._spawn(self._volume.power_off(), name="off_power")
+            power = self._active_volume_adapter()
+            if power:
+                self._spawn(power.power_off(), name="off_power")
             self._spawn(self._screen_off(), name="off_screen")
             if action == "alloff":
                 self._spawn(self._ml_all_standby(), name="alloff_ml")

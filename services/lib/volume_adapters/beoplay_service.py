@@ -85,3 +85,39 @@ class BeoplayServiceVolume(VolumeAdapter):
 
     async def is_on(self) -> bool:
         return True  # B&O speakers power-manage themselves
+
+    async def power_on(self) -> None:
+        await self._standby(True)
+
+    async def power_off(self) -> None:
+        await self._standby(False)
+
+    async def _standby(self, on: bool) -> None:
+        """Power the room the player service is driving.
+
+        Same reasoning as the volume above: the speaker being listened to
+        changes, so the pipe stays dumb and the player service picks. It
+        may decline — a speaker playing the television is in use even
+        though it reports itself stopped — which is a normal answer here,
+        not an error.
+        """
+        try:
+            async with self._session.post(
+                f"{self._base}/player/standby",
+                json={"on": on},
+                timeout=aiohttp.ClientTimeout(total=5.0),
+            ) as resp:
+                if resp.status != 200:
+                    body = await resp.text()
+                    logger.warning("BeoPlay power %s failed: HTTP %d %s",
+                                   "on" if on else "off", resp.status, body[:120])
+                    return
+                data = await resp.json()
+                if data.get("status") == "skipped":
+                    logger.info("BeoPlay power off skipped: %s is in use",
+                                data.get("speaker") or "speaker")
+                else:
+                    logger.info("-> BeoPlay power %s: %s", "on" if on else "off",
+                                data.get("speaker") or "speaker")
+        except Exception as e:
+            logger.warning("BeoPlay player service unreachable: %s", e)
