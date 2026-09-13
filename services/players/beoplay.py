@@ -1126,6 +1126,24 @@ class BeoplayPlayer(PlayerBase):
             if not (title or artist):
                 return
 
+            # The station we started is only ours until the speaker moves on.
+            # Someone AirPlaying to it is a different source, and the URI we
+            # remembered has no bearing on what is playing now — left standing
+            # it made every later track "radio" for ever: the swap below put
+            # the song's *artist* on the title line and the old station's
+            # blurb underneath it, so an AirPlayed Tame Impala track read as
+            # "Tame Impala / On Track / NRKs barneradio!" under the station's
+            # logo. An empty source_id means the speaker has not said yet,
+            # which is not the same as having changed — so only a source we
+            # can actually read clears it.
+            source_id = str(dev.source_id or "")
+            if (source_id and not source_id.startswith(("beoradio:", "radio:"))
+                    and self._current_track_uri):
+                logger.info("Source is now %s — forgetting the station",
+                            dev.source or source_id.split(":", 1)[0])
+                self._current_track_uri = None
+                self._station_description = ""
+
             # B&O Radio reports the station name as "artist" and the live
             # programme as "track". The now-playing view shows the title line
             # largest, so for radio put the station there and the programme
@@ -1135,7 +1153,7 @@ class BeoplayPlayer(PlayerBase):
             # when playback started outside our session, e.g. after a restart)
             # and fall back to our own play URI for the just-started case.
             is_netradio = (
-                (dev.source_id or "").startswith(("beoradio:", "radio:"))
+                source_id.startswith(("beoradio:", "radio:"))
                 or (self._current_track_uri or "").startswith(NETRADIO_URL_PREFIX)
             )
             if is_netradio:

@@ -477,6 +477,57 @@ def test_radio_programme_change_is_not_a_takeover(monkeypatch):
     p.notify_router_playback_override.assert_not_awaited()
 
 
+def test_airplay_after_radio_is_not_still_radio(monkeypatch):
+    """The live bug: the station we started was remembered for ever, so
+    when AirPlay took the speaker over its track kept being dressed as
+    radio — the song's artist swapped onto the title line, under the old
+    station's blurb and logo."""
+    p = _netradio_player(monkeypatch)
+    p._device.source_id = "airplay:1234@products.bang-olufsen.com"
+    p._device.source = "AirPlay"
+    p._device.media_artist = "Tame Impala"
+    p._device.media_track = "On Track"
+    p._station_description = "NRKs barneradio!"
+
+    _run(p._process_device_state())
+
+    published = p.broadcast_media_update.await_args[0][0]
+    assert published["title"] == "On Track"        # the song, not its artist
+    assert published["artist"] == "Tame Impala"
+    assert published["album"] != "NRKs barneradio!"  # station's blurb let go
+    assert p._current_track_uri is None
+
+
+def test_a_speaker_that_has_not_said_its_source_keeps_the_station(monkeypatch):
+    """An empty source_id means "not said yet", not "changed" — clearing on
+    it would break the just-started case the URI exists for."""
+    p = _netradio_player(monkeypatch)
+    p._device.source_id = ""
+
+    _run(p._process_device_state())
+
+    assert p._current_track_uri is not None
+    published = p.broadcast_media_update.await_args[0][0]
+    assert published["title"] == "NRK P3 Musikk"   # still the station
+
+
+def test_airplay_after_radio_is_reported_as_a_takeover(monkeypatch):
+    """Same stickiness suppressed the takeover notice: 'ours' was true for
+    ever, so the router never learned the speaker had been taken."""
+    p = _netradio_player(monkeypatch)
+    p._device.source_id = "airplay:1234@products.bang-olufsen.com"
+    p._device.media_artist = "Tame Impala"
+    p._device.media_track = "On Track"
+    p._latest_action_ts = 0.0        # our last command was long ago
+
+    async def go():
+        await p._process_device_state()
+        await asyncio.sleep(0)
+
+    _run(go())
+    p.notify_router_playback_override.assert_awaited()
+
+
 def test_track_change_without_a_station_of_ours_still_counts(monkeypatch):
     """Nothing of ours playing — a change really is someone else."""
     p = _netradio_player(monkeypatch)
