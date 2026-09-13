@@ -830,6 +830,20 @@ def test_a_speaker_that_cannot_be_asked_keeps_its_power():
     p._speakers["stage"]["dev"].async_standby.assert_not_awaited()
 
 
+def test_a_speaker_that_cannot_be_asked_is_still_stopped():
+    """The opposite default to power, deliberately: pressing OFF must not
+    be defeated by a network blip on a read, and a stop we could not send
+    fails by itself anyway."""
+    p = _with_speakers(stage=_PwrSpk(unreachable=True))
+    p._ignored = frozenset({"hdmi_a"})
+    p._selected_id = "stage"
+    dev = p._speakers["stage"]["dev"]
+    dev.async_stop = AsyncMock()
+
+    assert _run(p.stop()) is True
+    dev.async_stop.assert_awaited_once()
+
+
 def test_a_speaker_playing_our_own_music_still_powers_off():
     """The guard must not become a blanket refusal — ordinary standby is
     the whole point of the endpoint."""
@@ -839,6 +853,33 @@ def test_a_speaker_playing_our_own_music_still_powers_off():
     p._selected_id = "kaffi"
     assert _run(p._handle_standby(_req({"on": False}))).status == 200
     p._speakers["kaffi"]["dev"].async_standby.assert_awaited_once()
+
+
+def test_stop_refuses_a_speaker_playing_the_television():
+    """Auto-standby reads an ignored source as "nothing playing" — that is
+    what keeps a film from holding our screen on — and then sent the
+    speaker a stop. Blanking our own screen is the intended half."""
+    p = _with_speakers(stage=_PwrSpk(
+        live_source="HDMI_A:4541.1200463.33092911@products.bang-olufsen.com",
+        live_name="Apple TV"))
+    p._ignored = frozenset({"hdmi_a"})
+    p._selected_id = "stage"
+    dev = p._speakers["stage"]["dev"]
+    dev.async_stop = AsyncMock()
+
+    assert _run(p.stop()) is True
+    dev.async_stop.assert_not_awaited()
+
+
+def test_stop_still_stops_our_own_radio():
+    p = _with_speakers(kaffi=_PwrSpk(live_source="beoradio:1234@x"))
+    p._ignored = frozenset({"hdmi_a", "tv"})
+    p._selected_id = "kaffi"
+    dev = p._speakers["kaffi"]["dev"]
+    dev.async_stop = AsyncMock()
+
+    assert _run(p.stop()) is True
+    dev.async_stop.assert_awaited_once()
 
 
 def test_standby_rejects_a_body_without_a_boolean():

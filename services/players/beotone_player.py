@@ -31,7 +31,12 @@ import aiohttp
 
 from lib.beotone_client import BeotoneClient, BeotoneError
 from lib.config import cfg
-from lib.endpoints import BEOTONE_PLAYER_PORT, beotone_base_url
+from lib.endpoints import (
+    BEOPLAY_PLAYER_PORT,
+    BEOTONE_PLAYER_PORT,
+    beotone_base_url,
+    player_url_for,
+)
 from lib.player_base import PlayerBase
 
 logging.basicConfig(
@@ -109,7 +114,12 @@ class BeotonePlayer(PlayerBase):
     def __init__(self):
         super().__init__()
         self._client: BeotoneClient | None = None
+        # Fallback room, for when the speaker service cannot be reached.
+        # The live answer is the GO-menu pick — see _picked_room_ip().
         self._speaker_ip: str = cfg("beotone", "speaker_ip", default="")
+        # Only to keep the log quiet: the handshake runs before every play,
+        # and re-announcing the same room each time says nothing.
+        self._active_speaker_ip: str = ""
         self._current_track_uri: str | None = None
         self._current_track_id: str | None = None
         self._ws_task: asyncio.Task | None = None
@@ -144,6 +154,13 @@ class BeotonePlayer(PlayerBase):
 
         if option in ("next", "add"):
             return await self._enqueue(kind, value, option)
+
+        # Land in the room you picked. Done per play rather than once at
+        # startup, because the pick changes while we run — and only for
+        # playback that is starting: switching rooms in the GO menu moves
+        # control, not the music (see beoplay's select_target), so an
+        # enqueue onto the running queue above must not relocate it.
+        await self._set_active_speaker()
 
         try:
             ok = await self._dispatch_play(kind, value, track_uri)
@@ -351,28 +368,74 @@ class BeotonePlayer(PlayerBase):
 
     # ── Active speaker handshake ──
 
+    async def _picked_room_ip(self) -> str | None:
+        """The room the BS5c drives, as an IP Beotone understands.
+
+        The GO menu's pick lives in the speaker service, which is the one
+        thing that knows which room owns the wheel whatever is playing.
+        It names rooms by B&O serial, and Beotone's own speaker list
+        carries the same serial — that shared key is what lets the two
+        systems mean one speaker without matching names.
+
+        ``None`` means "no opinion", and the caller keeps the configured
+        speaker: an unreachable speaker service must not silently move
+        the music to whatever Beotone happened to have active.
+        """
+        if self._client is None or self._http_session is None:
+            return None
+        try:
+            async with self._http_session.get(
+                player_url_for(BEOPLAY_PLAYER_PORT, "/player/network"),
+                timeout=aiohttp.ClientTimeout(total=3.0),
+            ) as resp:
+                if resp.status != 200:
+                    return None
+                rows = await resp.json()
+        except Exception as e:
+            logger.debug("Could not read the picked room: %s", e)
+            return None
+        serial = next((str(r.get("id")) for r in rows
+                       if isinstance(r, dict) and r.get("is_target")), None)
+        if not serial:
+            return None
+        try:
+            speakers = await self._client.get("/api/speakers")
+        except BeotoneError as e:
+            logger.debug("Could not list Beotone speakers: %s", e)
+            return None
+        for spk in speakers if isinstance(speakers, list) else []:
+            if str(spk.get("serial") or "") == serial:
+                return spk.get("ip") or None
+        logger.info("Picked room %s is not a speaker Beotone knows", serial)
+        return None
+
     async def _set_active_speaker(self) -> bool:
         """Point Beotone at the speaker this BS5c drives.
 
         Beotone tracks one "active" speaker per backend and rejects every
-        transport / play call with 503 until it is set.  Configured via
-        ``beotone.speaker_ip``; we never guess, because picking the wrong
-        speaker would start music in another room.
+        transport / play call with 503 until it is set.  The room comes
+        from the GO-menu pick, so new playback lands where you chose;
+        ``beotone.speaker_ip`` is the fallback for when nothing can be
+        read.  We still never guess: without either, starting music would
+        mean starting it in an arbitrary room.
         """
-        if not self._speaker_ip:
-            logger.error("No beotone.speaker_ip configured — Beotone will "
-                         "reject transport with 503 until one is set")
-            return False
         if self._client is None:
             return False
+        ip = await self._picked_room_ip() or self._speaker_ip
+        if not ip:
+            logger.error("No room to play to (no picked room, no "
+                         "beotone.speaker_ip) — Beotone will reject "
+                         "transport with 503 until one is set")
+            return False
+        if ip == self._active_speaker_ip:
+            return True     # already pointed there; don't spend a round-trip
         try:
-            await self._client.put("/api/speakers/active",
-                                   {"ip": self._speaker_ip})
-            logger.info("Beotone active speaker set to %s", self._speaker_ip)
+            await self._client.put("/api/speakers/active", {"ip": ip})
+            logger.info("Beotone active speaker set to %s", ip)
+            self._active_speaker_ip = ip
             return True
         except BeotoneError as e:
-            logger.error("Could not set active speaker %s: %s",
-                         self._speaker_ip, e)
+            logger.error("Could not set active speaker %s: %s", ip, e)
             return False
 
     # ── State sync (Beotone WebSocket) ──

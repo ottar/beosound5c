@@ -237,7 +237,7 @@ class BeoplayPlayer(PlayerBase):
     def _counts_as_playing(self, dev) -> bool:
         return self._is_playing(dev) and not self._is_ignored(dev)
 
-    async def _busy_with_ignored_source(self, dev) -> bool:
+    async def _busy_with_ignored_source(self, dev, *, unknown: bool) -> bool:
         """Is this speaker in use by something we deliberately don't follow?
 
         Same question as :meth:`_is_ignored`, asked of the speaker itself
@@ -247,9 +247,11 @@ class BeoplayPlayer(PlayerBase):
         — and this is the check standing between auto-standby and
         somebody's film, so it does not get to be wrong that way.
 
-        An unreachable speaker answers "yes": power is not taken from a
-        speaker we cannot ask about. Nothing is lost by that — a standby
-        we could not send would have failed anyway.
+        ``unknown`` is the answer when the speaker cannot be asked, and the
+        callers want opposite things. Power keeps a speaker it cannot read
+        (a standby we could not send would have failed anyway, so nothing
+        is lost by being careful). Stop goes ahead: pressing OFF must not
+        be defeated by a network blip on a read.
         """
         if not self._ignored:
             return False
@@ -259,7 +261,7 @@ class BeoplayPlayer(PlayerBase):
             active = await dev.async_get_active_sources()
         except Exception as e:
             logger.warning("Could not read active source: %s", e)
-            return True
+            return unknown
         src = ((active or {}).get("primaryExperience") or {}).get("source") or {}
         source_id = str(src.get("id") or "")
         candidates = {str(src.get("friendlyName") or "").casefold(),
@@ -535,6 +537,22 @@ class BeoplayPlayer(PlayerBase):
             return False
 
     async def stop(self) -> bool:
+        # A source we deliberately don't follow is not ours to stop, for the
+        # same reason it is not ours to power off: auto-standby reads an
+        # ignored source as "nothing playing" (which is what keeps a film
+        # from holding the screen on) and then told the speaker to stop —
+        # aiming transport at somebody's television. Blanking our own screen
+        # is the intended half; commanding the speaker is not.
+        serial = self._active_serial()
+        entry = self._speakers.get(serial or "")
+        if entry is None:
+            return False
+        if await self._busy_with_ignored_source(entry["dev"], unknown=False):
+            logger.info("Stop refused for %s: playing %s",
+                        self._name_of(serial),
+                        getattr(entry["dev"], "source", None)
+                        or "an ignored source")
+            return True
         try:
             await self._acting_device().async_stop()
             logger.info("Stopped")
@@ -646,7 +664,7 @@ class BeoplayPlayer(PlayerBase):
                                      headers=self._cors_headers())
         dev = entry["dev"]
         name = self._name_of(serial)
-        if not on and await self._busy_with_ignored_source(dev):
+        if not on and await self._busy_with_ignored_source(dev, unknown=True):
             logger.info("Standby refused for %s: playing %s", name,
                         getattr(dev, "source", None) or "an ignored source")
             return web.json_response(

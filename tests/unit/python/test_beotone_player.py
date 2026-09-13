@@ -10,7 +10,7 @@ that every Beotone transport call depends on.
 from __future__ import annotations
 
 import asyncio
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -145,6 +145,78 @@ def test_set_active_speaker_survives_backend_error(player):
     assert _run(player._set_active_speaker()) is False
 
 
+# ── New playback lands in the room picked in the GO menu ──
+#
+# "Ny avspilling lander i valgt rom" (docs/onsket-oppforsel.md). The pick
+# lives in the speaker service and names rooms by B&O serial; Beotone's own
+# speaker list carries the same serial, which is what lets the two systems
+# mean one speaker without matching names.
+
+def _rooms_session(rows, status=200):
+    resp = MagicMock()
+    resp.status = status
+    resp.json = AsyncMock(return_value=rows)
+    resp.__aenter__ = AsyncMock(return_value=resp)
+    resp.__aexit__ = AsyncMock(return_value=False)
+    session = MagicMock()
+    session.get = MagicMock(return_value=resp)
+    return session
+
+
+_SPEAKERS = [{"ip": "10.0.0.2", "serial": "28726453", "name": "Kaffi"},
+             {"ip": "10.0.0.1", "serial": "33092911", "name": "Stage"}]
+
+
+def _picking(player, rows):
+    player._http_session = _rooms_session(rows)
+    player._client.responses["/api/speakers"] = _SPEAKERS
+    return player
+
+
+def test_playback_goes_to_the_picked_room_not_the_configured_one(player):
+    """The config pin says Stage; the GO menu says Kaffi. The pick wins."""
+    _picking(player, [{"id": "33092911", "is_target": False},
+                      {"id": "28726453", "is_target": True}])
+    assert _run(player._set_active_speaker()) is True
+    assert ("PUT", "/api/speakers/active", {"ip": "10.0.0.2"}) \
+        in player._client.calls
+
+
+def test_an_unreachable_speaker_service_keeps_the_configured_room(player):
+    """Never silently relocate the music because a local read failed."""
+    session = MagicMock()
+    session.get = MagicMock(side_effect=RuntimeError("down"))
+    player._http_session = session
+    assert _run(player._set_active_speaker()) is True
+    assert ("PUT", "/api/speakers/active", {"ip": "10.0.0.1"}) \
+        in player._client.calls
+
+
+def test_a_room_beotone_does_not_know_falls_back(player):
+    _picking(player, [{"id": "99999999", "is_target": True}])
+    assert _run(player._set_active_speaker()) is True
+    assert ("PUT", "/api/speakers/active", {"ip": "10.0.0.1"}) \
+        in player._client.calls
+
+
+def test_starting_playback_sets_the_room_first(player):
+    """The handshake has to happen before the play call, or Beotone starts
+    the music in whichever room it still had active."""
+    _picking(player, [{"id": "28726453", "is_target": True}])
+    assert _run(player.play(uri="beotone://track/14902")) is True
+    paths = player._client.paths()
+    assert paths.index("/api/speakers/active") < paths.index(
+        "/api/player/play-track")
+
+
+def test_enqueueing_does_not_relocate_the_running_queue(player):
+    """Adding to what is already playing is not new playback — switching
+    rooms is a separate act, and must not move music mid-queue."""
+    _picking(player, [{"id": "28726453", "is_target": True}])
+    _run(player.play(uri="beotone://track/14902", option="next"))
+    assert "/api/speakers/active" not in player._client.paths()
+
+
 # ── Status ──
 
 def test_get_status_reports_speaker_and_state(player):
@@ -185,23 +257,20 @@ def test_parse_uri_rejects_foreign_scheme():
 
 def test_play_local_track(player):
     assert _run(player.play(uri="beotone://track/14902")) is True
-    assert player._client.calls[0] == (
-        "POST", "/api/player/play-track", {"track_id": 14902})
+    assert ("POST", "/api/player/play-track", {"track_id": 14902}) in player._client.calls
     assert _run(player.get_track_uri()) == "beotone://track/14902"
 
 
 def test_play_tidal_track(player):
     assert _run(player.play(uri="beotone://tidal-track/77736306")) is True
-    assert player._client.calls[0] == (
-        "POST", "/api/player/play-tidal", {"track_id": 77736306})
+    assert ("POST", "/api/player/play-tidal", {"track_id": 77736306}) in player._client.calls
 
 
 def test_play_album(player):
     uri = "beotone://album/radiohead%3A%3Ain%20rainbows"
     assert _run(player.play(uri=uri)) is True
-    assert player._client.calls[0] == (
-        "POST", "/api/player/play-album",
-        {"album_key": "radiohead::in rainbows"})
+    assert ("POST", "/api/player/play-album",
+            {"album_key": "radiohead::in rainbows"}) in player._client.calls
 
 
 def test_play_album_from_track_sets_start_track_id(player):
@@ -209,9 +278,9 @@ def test_play_album_from_track_sets_start_track_id(player):
     assert _run(player.play(
         uri="beotone://album/radiohead%3A%3Ain%20rainbows",
         track_uri="beotone://track/14902")) is True
-    assert player._client.calls[0] == (
-        "POST", "/api/player/play-album",
-        {"album_key": "radiohead::in rainbows", "start_track_id": 14902})
+    assert ("POST", "/api/player/play-album",
+            {"album_key": "radiohead::in rainbows",
+             "start_track_id": 14902}) in player._client.calls
 
 
 def test_play_album_from_tidal_track_sets_start_track_id(player):
@@ -220,27 +289,26 @@ def test_play_album_from_tidal_track_sets_start_track_id(player):
     assert _run(player.play(
         uri="beotone://album/%3A%3AAre%20You%20Serious",
         track_uri="beotone://tidal-track/77736306")) is True
-    assert player._client.calls[0][2] == {
-        "album_key": "::Are You Serious", "start_track_id": 77736306}
+    assert ("POST", "/api/player/play-album",
+            {"album_key": "::Are You Serious",
+             "start_track_id": 77736306}) in player._client.calls
 
 
 def test_play_artist(player):
     assert _run(player.play(uri="beotone://artist/Radiohead")) is True
-    assert player._client.calls[0] == (
-        "POST", "/api/player/play-artist",
-        {"artist_name": "Radiohead", "shuffle": False})
+    assert ("POST", "/api/player/play-artist",
+            {"artist_name": "Radiohead",
+             "shuffle": False}) in player._client.calls
 
 
 def test_play_genre(player):
     assert _run(player.play(uri="beotone://genre/jazz")) is True
-    assert player._client.calls[0] == (
-        "POST", "/api/player/play-genre", {"genre": "jazz", "limit": 50})
+    assert ("POST", "/api/player/play-genre", {"genre": "jazz", "limit": 50}) in player._client.calls
 
 
 def test_play_beoradio(player):
     assert _run(player.play(uri="beotone://beoradio/s12345")) is True
-    assert player._client.calls[0] == (
-        "POST", "/api/player/play-beoradio", {"station_id": "s12345"})
+    assert ("POST", "/api/player/play-beoradio", {"station_id": "s12345"}) in player._client.calls
 
 
 def test_play_without_uri_resumes(player):
@@ -253,14 +321,19 @@ def test_play_rejects_foreign_uri(player):
     assert player._client.calls == []
 
 
+def _played(player) -> list:
+    """Play calls only — the room handshake legitimately precedes them."""
+    return [p for p in player._client.paths() if p.startswith("/api/player/play")]
+
+
 def test_play_rejects_unknown_kind(player):
     assert _run(player.play(uri="beotone://podcast/12")) is False
-    assert player._client.calls == []
+    assert _played(player) == []
 
 
 def test_play_rejects_non_numeric_track_id(player):
     assert _run(player.play(uri="beotone://track/not-a-number")) is False
-    assert player._client.calls == []
+    assert _played(player) == []
 
 
 def test_play_rejects_plain_stream_url(player):
@@ -274,7 +347,8 @@ def test_play_ignores_track_uris(player):
     assert _run(player.play(uri="beotone://album/a%3A%3Ab",
                             track_uris=["beotone://track/1"])) is True
     # Album still played; the track list did not become a queue POST
-    assert player._client.paths() == ["/api/player/play-album"]
+    assert _played(player) == ["/api/player/play-album"]
+    assert not [p for p in player._client.paths() if "queue" in p]
 
 
 def test_play_returns_false_on_backend_error(player):
@@ -522,8 +596,7 @@ def test_get_queue_empty_on_backend_error(player):
 
 def test_play_from_queue_jumps(player):
     assert _run(player.play_from_queue(3)) is True
-    assert player._client.calls[0] == (
-        "POST", "/api/player/queue/jump", {"index": 3})
+    assert ("POST", "/api/player/queue/jump", {"index": 3}) in player._client.calls
 
 
 def test_play_from_queue_false_on_error(player):
@@ -570,7 +643,8 @@ def test_fade_volume_scales_current_volume(player):
 def test_fade_volume_restore_clamps_to_100(player):
     player._cached_media_data = {"volume": 90}
     _run(player.fade_volume(100))
-    assert player._client.calls[0][2] == {"volume": 90}
+    assert player._client.calls[0] == (
+        "PUT", "/api/player/volume", {"volume": 90})
 
 
 def test_fade_volume_without_known_volume_is_noop(player):
@@ -601,15 +675,13 @@ def test_shared_port_players_stay_exclusive():
 
 def test_play_beoradio_station(player):
     assert _run(player.play(uri="beotone://beoradio/4744806739035994")) is True
-    assert player._client.calls[0] == (
-        "POST", "/api/player/play-beoradio",
-        {"station_id": "4744806739035994"})
+    assert ("POST", "/api/player/play-beoradio",
+            {"station_id": "4744806739035994"}) in player._client.calls
 
 
 def test_play_tunein_radio_station(player):
     assert _run(player.play(uri="beotone://radio/s271780")) is True
-    assert player._client.calls[0] == (
-        "POST", "/api/player/play-radio", {"station_id": "s271780"})
+    assert ("POST", "/api/player/play-radio", {"station_id": "s271780"}) in player._client.calls
 
 
 def test_radio_kinds_cannot_be_enqueued(player):
