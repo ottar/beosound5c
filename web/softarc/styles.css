@@ -74,7 +74,11 @@ body {
     display: flex;
     align-items: center;
     gap: 1rem; /* Space between name and image */
-    transition: all 75ms ease-out; /* Smooth animations for all changes */
+    /* No transition here. The rAF loop in script-v2.js writes translate()
+       every frame and already eases the motion; a CSS transition re-
+       interpolates each of those writes over 75ms, so rows trail the wheel
+       by 15-60px and smear while scrolling. Drill-down states (.breadcrumb,
+       .track-exit, .playlist-enter) declare their own transitions. */
     pointer-events: none; /* Items are not clickable */
     width: 280px; /* Fixed width to ensure consistent image positioning */
     justify-content: space-between; /* Push image to the right */
@@ -87,7 +91,9 @@ body {
     min-width: 0; /* Allow text to shrink */
     padding-right: 0; /* Remove padding since gap handles spacing */
     word-wrap: break-word;
-    transition: all 75ms ease-out;
+    /* Colour only: animating font-size/weight as rows pass the centre makes
+       the text re-raster and re-wrap at in-between sizes mid-scroll. */
+    transition: color 75ms ease-out;
     /* Base font size and color for ALL items */
     font-size: 0.875rem !important;
     color: white; /* Always full bright white */
@@ -263,9 +269,11 @@ body {
     background-color: rgba(255, 255, 255, 0.1);
 }
 
-/* Performance optimization - tells browser what properties will change */
+/* Only transform is promoted. Hinting opacity/filter as well keeps every
+   row on a layer whose cached raster is reused instead of re-drawn, which
+   is one of the ways the text ends up soft. */
 .arc-item {
-    will-change: transform, opacity, filter;
+    will-change: transform;
 }
 
 /* Accessibility - focus outline for keyboard navigation */
