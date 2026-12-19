@@ -1032,45 +1032,66 @@ class ArcList {
         // Try to update existing elements in-place (fast path)
         if (this._updateExistingElements()) return;
 
-        // Full render: remove non-breadcrumb items
-        Array.from(this.container.children).forEach(child => {
-            if (!child.classList.contains('breadcrumb')) child.remove();
-        });
-
-        const level = this.getLevelDescriptor(this.depth);
+        // Something changed: the window moved, or a row's contents did. Keep
+        // every row that is still visible and unchanged and build only the
+        // rest. Scrolling one step used to tear down and rebuild all nine rows
+        // - new elements, new layers, every image requested again - which on a
+        // Pi 4 meant about nine new rows per row scrolled.
         const visibleItems = this.getVisibleItems();
+        const kept = this._reusableRows(visibleItems);
+        const keep = new Set(kept.values());
 
-        visibleItems.forEach(item => {
-            const el = document.createElement('div');
-            el.className = 'arc-item';
-            el.dataset.itemId = item.id;
-            el.dataset.itemSig = this._itemSignature(item);
-
-            const isSelected = Math.abs(item.index - this.currentIndex) < 0.5;
-            if (isSelected) el.classList.add('selected');
-
-            // Actionable detection (blue highlight on GO-able items)
-            if (this.isActionable(item)) el.classList.add('actionable');
-            // Container/page detection (stack effect for drill-down-able items)
-            const navigatable = this.isContainer(item) || this.isPage(item);
-            if (navigatable) el.classList.add('navigatable');
-
-            const nameEl = document.createElement('div');
-            nameEl.className = `item-name ${isSelected ? 'selected' : 'unselected'}`;
-            nameEl.textContent = item.name;
-
-            const imgWrap = this.createImageWrapper(item, navigatable);
-
-            el.style.transform = `translate(${item.x}px, ${item.y}px) scale(${item.scale})`;
-            el.style.setProperty('opacity', '1', 'important');
-            el.style.setProperty('filter', 'none', 'important');
-
-            el.appendChild(nameEl);
-            el.appendChild(imgWrap);
-            this.container.appendChild(el);
+        Array.from(this.container.children).forEach(child => {
+            if (!child.classList.contains('breadcrumb') && !keep.has(child)) child.remove();
         });
+
+        // Rows overlap towards the ends of the arc, so DOM order is drawing
+        // order. Visible items are sorted top to bottom: walk them upwards and
+        // insert each new row in front of the row below it. Kept rows never
+        // move in the DOM - moving one would throw its layer away.
+        let below = null;
+        for (let i = visibleItems.length - 1; i >= 0; i--) {
+            const item = visibleItems[i];
+            const row = kept.get(String(item.id));
+            if (row) {
+                this._updateRow(row, item);
+                below = row;
+            } else {
+                below = this.container.insertBefore(this._createRow(item), below);
+            }
+        }
 
         this.updateCounter();
+    }
+
+    _createRow(item) {
+        const el = document.createElement('div');
+        el.className = 'arc-item';
+        el.dataset.itemId = item.id;
+        el.dataset.itemSig = this._itemSignature(item);
+
+        const isSelected = Math.abs(item.index - this.currentIndex) < 0.5;
+        if (isSelected) el.classList.add('selected');
+
+        // Actionable detection (blue highlight on GO-able items)
+        if (this.isActionable(item)) el.classList.add('actionable');
+        // Container/page detection (stack effect for drill-down-able items)
+        const navigatable = this.isContainer(item) || this.isPage(item);
+        if (navigatable) el.classList.add('navigatable');
+
+        const nameEl = document.createElement('div');
+        nameEl.className = `item-name ${isSelected ? 'selected' : 'unselected'}`;
+        nameEl.textContent = item.name;
+
+        const imgWrap = this.createImageWrapper(item, navigatable);
+
+        el.style.transform = `translate(${item.x}px, ${item.y}px) scale(${item.scale})`;
+        el.style.setProperty('opacity', '1', 'important');
+        el.style.setProperty('filter', 'none', 'important');
+
+        el.appendChild(nameEl);
+        el.appendChild(imgWrap);
+        return el;
     }
 
     /** Everything about an item that ends up on screen.
@@ -1088,40 +1109,67 @@ class ArcList {
     }
 
     _updateExistingElements() {
-        const existing = Array.from(this.container.querySelectorAll('.arc-item:not(.breadcrumb)'));
+        const existing = this.container.querySelectorAll('.arc-item:not(.breadcrumb)');
         const visibleItems = this.getVisibleItems();
 
         if (existing.length !== visibleItems.length) return false;
 
-        for (let i = 0; i < existing.length; i++) {
-            if (existing[i].dataset.itemId !== visibleItems[i]?.id) return false;
-            // Contents changed: fall through to the full render rather than
-            // duplicate its element-building here.
-            if (existing[i].dataset.itemSig !== this._itemSignature(visibleItems[i])) return false;
-        }
+        // Every visible item must already have its row, unchanged. Anything
+        // else - a different id, new contents - falls through to render(),
+        // which keeps what it can and builds the rest.
+        const kept = this._reusableRows(visibleItems);
+        if (kept.size !== visibleItems.length) return false;
 
-        existing.forEach((el, i) => {
-            const item = visibleItems[i];
-            if (!item) return;
-
-            el.classList.remove('playlist-enter', 'track-exit');
-            el.style.transform = `translate(${item.x}px, ${item.y}px) scale(${item.scale})`;
-            el.style.setProperty('opacity', '1', 'important');
-            el.style.filter = 'none';
-
-            const isSelected = Math.abs(item.index - this.currentIndex) < 0.5;
-            const nameEl = el.querySelector('.item-name');
-
-            if (isSelected && !el.classList.contains('selected')) {
-                el.classList.add('selected');
-                if (nameEl) { nameEl.classList.add('selected'); nameEl.classList.remove('unselected'); }
-            } else if (!isSelected && el.classList.contains('selected')) {
-                el.classList.remove('selected');
-                if (nameEl) { nameEl.classList.remove('selected'); nameEl.classList.add('unselected'); }
-            }
-        });
-
+        visibleItems.forEach(item => this._updateRow(kept.get(String(item.id)), item));
         return true;
+    }
+
+    /** Rows on screen that can go on showing one of these items as they are,
+     *  keyed by item id (as a string, which is how dataset stores it). A row
+     *  qualifies only if its item is still visible with the same contents and
+     *  no drill-down or back animation has taken it over: those mark rows
+     *  parent-hidden or track-exit, set inline transitions, and remove the
+     *  rows themselves. If ids repeat, among the items or the rows, nothing is
+     *  kept - a Map would merge two of them and a row would go missing. */
+    _reusableRows(visibleItems) {
+        const kept = new Map();
+        const byId = new Map(visibleItems.map(item => [String(item.id), item]));
+        if (byId.size !== visibleItems.length) return kept;
+
+        const seen = new Set();
+        for (const el of this.container.querySelectorAll('.arc-item:not(.breadcrumb)')) {
+            const id = el.dataset.itemId;
+            if (seen.has(id)) return new Map();
+            seen.add(id);
+            const item = byId.get(id);
+            if (item && this._isReusableRow(el, item)) kept.set(id, el);
+        }
+        return kept;
+    }
+
+    _isReusableRow(el, item) {
+        return el.dataset.itemSig === this._itemSignature(item)
+            && !el.classList.contains('parent-hidden')
+            && !el.classList.contains('track-exit')
+            && !el.style.transition;
+    }
+
+    _updateRow(el, item) {
+        el.classList.remove('playlist-enter');
+        el.style.transform = `translate(${item.x}px, ${item.y}px) scale(${item.scale})`;
+        el.style.setProperty('opacity', '1', 'important');
+        el.style.filter = 'none';
+
+        const isSelected = Math.abs(item.index - this.currentIndex) < 0.5;
+        const nameEl = el.querySelector('.item-name');
+
+        if (isSelected && !el.classList.contains('selected')) {
+            el.classList.add('selected');
+            if (nameEl) { nameEl.classList.add('selected'); nameEl.classList.remove('unselected'); }
+        } else if (!isSelected && el.classList.contains('selected')) {
+            el.classList.remove('selected');
+            if (nameEl) { nameEl.classList.remove('selected'); nameEl.classList.add('unselected'); }
+        }
     }
 
     /** Wrap image element in a container for stack effect + selection glow */
