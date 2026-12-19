@@ -959,7 +959,25 @@ class ArcList {
 
     // ─── ANIMATION LOOP ─────────────────────────────────────────────
 
+    /** Where the list is heading. Every write wakes the animation loop, so the
+     *  loop can park when the list is idle (see startAnimation) without each
+     *  of the many places that move the list having to remember to restart it.
+     *  While paused for a drill-down/back animation, or after destroy(), a
+     *  write wakes nothing - exactly as before. */
+    get targetIndex() { return this._targetIndex; }
+    set targetIndex(value) {
+        this._targetIndex = value;
+        if (this._loopEnabled) this._ensureAnimation();
+    }
+
     startAnimation() {
+        this._loopEnabled = true;
+        // One loop per list. drillDown, goBack and _drillIntoPage all resume in
+        // `finally`; when a goBack aborts a running drillDown, both resume, and
+        // an unguarded second start left a loop running that nothing could
+        // cancel any more (seen on a BS5: two loops in one list).
+        if (this.animationFrame) return;
+
         let lastRenderedIndex = this.currentIndex;
         let lastRenderTime = 0;
         const MIN_RENDER_INTERVAL = 16;
@@ -990,12 +1008,36 @@ class ArcList {
                 this.updateCounter();
             }
 
+            // Park once the list has settled and its final position is drawn,
+            // rather than run at 60 Hz doing nothing (on a BS5 with three lists
+            // loaded that was ~180 idle callbacks a second, each forcing a
+            // style pass). Writing targetIndex wakes it.
+            // (Drawn within the same 0.001 the render check above uses: a final
+            // step smaller than that is never rendered and must not keep the
+            // loop alive.)
+            if (this.currentIndex === this.targetIndex
+                && Math.abs(this.currentIndex - lastRenderedIndex) <= 0.001) {
+                this.animationFrame = null;
+                return;
+            }
+
             this.animationFrame = requestAnimationFrame(animate);
         };
         animate();
     }
 
+    /** Wake a parked loop on the next frame. animationFrame is set at once, so
+     *  handleNavFromParent sees a live loop and eases instead of jumping. */
+    _ensureAnimation() {
+        if (this.animationFrame) return;
+        this.animationFrame = requestAnimationFrame(() => {
+            this.animationFrame = null;
+            this.startAnimation();
+        });
+    }
+
     _pauseAnimation() {
+        this._loopEnabled = false;
         if (this.snapTimer) {
             clearTimeout(this.snapTimer);
             this.snapTimer = null;
@@ -1443,6 +1485,7 @@ class ArcList {
     }
 
     destroy() {
+        this._loopEnabled = false;
         if (this.animationFrame) {
             cancelAnimationFrame(this.animationFrame);
             this.animationFrame = null;
